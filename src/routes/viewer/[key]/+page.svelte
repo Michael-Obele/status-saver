@@ -12,6 +12,7 @@
     import { untrack } from "svelte";
     import { onDestroy, onMount } from "svelte";
     import { Button } from "#lib/components/ui/button";
+    import VideoPlayer from "#lib/components/app/VideoPlayer.svelte";
     import ZoomableImage from "#lib/components/app/ZoomableImage.svelte";
     import * as Carousel from "#lib/components/ui/carousel/index.js";
     import type {
@@ -83,8 +84,12 @@
         align: "center",
         containScroll: "trimSnaps",
         startIndex,
-        // Read at gesture time: while zoomed, the image owns the pointer.
-        watchDrag: () => !imageZoomed,
+        // Read at gesture time: while zoomed the image owns the pointer, and
+        // drags starting on the video scrubber belong to the seek slider.
+        watchDrag: (_api, evt) =>
+            !imageZoomed &&
+            !(evt.target instanceof Element &&
+                evt.target.closest("[data-scrubber]")),
     };
 
     // Keep `current` in step with embla; reInit drops listeners, so re-register.
@@ -244,7 +249,7 @@
         {#if item}
             <DropdownMenu>
                 <DropdownMenuTrigger
-                    class="focus-visible:ring-ring hover:bg-muted inline-flex size-12 items-center justify-center rounded-lg outline-none focus-visible:ring-2"
+                    class="focus-visible:ring-ring hover:bg-muted inline-flex size-12 items-center justify-center rounded-md outline-none focus-visible:ring-2"
                     aria-label="More actions"
                 >
                     <EllipsisIcon class="size-5" aria-hidden="true" />
@@ -303,26 +308,20 @@
                                         aria-label="Loading media"
                                     />
                                 {:else if slide.kind === "video"}
-                                    <!-- svelte-ignore a11y_media_has_caption -->
-                                    <!-- Status videos have no caption track; the app does not pretend to have one. -->
-                                    <video
+                                    <VideoPlayer
                                         src={previewUrl}
-                                        poster={slide.thumbUrl ?? undefined}
-                                        controls
-                                        playsinline
-                                        preload="metadata"
-                                        class="max-h-full w-full rounded-lg"
-                                        aria-label={label}
+                                        poster={slide.thumbUrl}
+                                        {label}
                                         onerror={() =>
                                             (mediaError =
                                                 "Can't play this video")}
-                                    ></video>
+                                    />
                                 {:else if slide.kind === "audio"}
                                     <div
                                         class="flex w-full max-w-sm flex-col items-center gap-6"
                                     >
                                         <div
-                                            class="bg-accent text-accent-foreground flex size-24 items-center justify-center rounded-full"
+                                            class="bg-accent text-accent-foreground flex size-24 items-center justify-center rounded-md"
                                         >
                                             <MicIcon
                                                 class="size-10"
@@ -361,7 +360,7 @@
                                         <img
                                             src={slide.thumbUrl}
                                             alt=""
-                                            class="max-h-full max-w-full rounded-lg object-contain opacity-50"
+                                            class="max-h-full max-w-full rounded-md object-contain opacity-50"
                                             draggable="false"
                                         />
                                     {:else}
@@ -448,7 +447,7 @@
 <Sheet bind:open={infoOpen}>
     <SheetContent
         side="bottom"
-        class="rounded-t-3xl pb-[calc(env(safe-area-inset-bottom)+1rem)]"
+        class="rounded-t-md pb-[calc(env(safe-area-inset-bottom)+1rem)]"
     >
         <SheetHeader>
             <SheetTitle>Status details</SheetTitle>

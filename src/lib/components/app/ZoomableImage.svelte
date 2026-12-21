@@ -146,7 +146,7 @@
     <img
         {src}
         {alt}
-        class="max-h-full max-w-full rounded-lg object-contain will-change-transform"
+        class="max-h-full max-w-full rounded-md object-contain will-change-transform"
         style="transform: translate({tx}px, {ty}px) scale({scale}); transition: {dragging
             ? 'none'
             : 'transform 160ms cubic-bezier(0.2, 0, 0, 1)'}; pointer-events: none;"

@@ -41,7 +41,7 @@
             <ToggleGroupItem
                 value={filter.value}
                 variant="outline"
-                class="h-11 gap-1.5 rounded-full px-3 text-sm data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+                class="h-11 gap-1.5 rounded-md px-3 text-sm data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
                 aria-label="{filter.label}, {countOf(filter.value)} items"
             >
                 {filter.label}

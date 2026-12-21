@@ -26,7 +26,7 @@
 <div
     role="status"
     class={[
-        "flex items-center gap-2 rounded-xl border px-3 py-2 text-sm",
+        "flex items-center gap-2 rounded-md border px-3 py-2 text-sm",
         tone === "error"
             ? "border-destructive/30 bg-destructive/10 text-destructive"
             : tone === "info"

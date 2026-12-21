@@ -2,7 +2,7 @@
     import "./layout.css";
     import favicon from "#lib/assets/favicon.svg";
     import { ModeWatcher, mode } from "mode-watcher";
-    import Snackbar from "#lib/components/ui/snackbar/Snackbar.svelte";
+    import { Toaster } from "#lib/components/ui/sonner";
     import type { LayoutProps } from "./$types";
     import { Library, setLibrary } from "#lib/state/library.svelte";
     import { Session, setSession } from "#lib/state/session.svelte";
@@ -164,4 +164,10 @@
 <div class="status-bar-scrim" aria-hidden="true"></div>
 
 {@render children()}
-<Snackbar />
+<Toaster
+    position="bottom-center"
+    visibleToasts={3}
+    duration={7000}
+    offset="calc(env(safe-area-inset-bottom) + 5.25rem)"
+    mobileOffset="calc(env(safe-area-inset-bottom) + 5.25rem)"
+/>

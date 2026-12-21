@@ -30,18 +30,18 @@
 				<a
 					href={tab.href}
 					aria-current={active ? 'page' : undefined}
-					class="focus-visible:ring-ring group flex h-full min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+					class="focus-visible:ring-ring group flex h-full min-h-14 flex-col items-center justify-center gap-1 rounded-md text-[11px] font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
 				>
 					<span
 						class={[
-							'relative flex h-7 w-12 items-center justify-center rounded-full transition-colors',
+							'relative flex h-7 w-12 items-center justify-center rounded-md transition-colors',
 							active ? 'bg-accent text-accent-foreground' : 'text-muted-foreground group-hover:bg-muted'
 						]}
 					>
 						<tab.Icon class="size-5" aria-hidden="true" />
 						{#if tab.href === '/statuses' && session.newCount > 0}
 							<span
-								class="bg-primary absolute top-1 right-3 size-2 rounded-full"
+								class="bg-primary absolute top-1 right-3 size-2 rounded-md"
 								aria-hidden="true"
 							></span>
 							<span class="sr-only">{session.newCount} new</span>

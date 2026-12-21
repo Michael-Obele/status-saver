@@ -130,8 +130,12 @@
 </script>
 
 <main
-    class="inset-top-header mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 px-4 pb-[calc(5.5rem_+_env(safe-area-inset-bottom))]"
+    class="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 px-4 pb-[calc(5.5rem_+_env(safe-area-inset-bottom))]"
 >
+    <div
+        class="sticky top-0 z-40 -mx-4 border-b border-border/60 bg-background/90 px-4 pb-2 backdrop-blur"
+        style="padding-top: calc(env(safe-area-inset-top, 0px) + 0.75rem)"
+    >
     <ScreenHeader
         title="Saved"
         subtitle="Files you saved. They stay if you uninstall the app."
@@ -141,7 +145,7 @@
                 <Button
                     variant={manageMode ? "secondary" : "ghost"}
                     size="sm"
-                    class="h-11 rounded-full px-3"
+                    class="h-11 rounded-md px-3"
                     aria-pressed={manageMode}
                     aria-label={manageMode
                         ? "Done selecting"
@@ -153,10 +157,11 @@
             {/if}
         {/snippet}
     </ScreenHeader>
+    </div>
 
     {#if items.length > 0}
         <div
-            class="bg-card flex items-center justify-between rounded-xl border px-3 py-2.5"
+            class="bg-card flex items-center justify-between rounded-md border px-3 py-2.5"
         >
             <div class="min-w-0">
                 <p class="text-sm font-medium tabular-nums">
@@ -193,7 +198,7 @@
             aria-label="Loading saved statuses"
         >
             {#each Array(6) as _, index (index)}
-                <Skeleton class="aspect-square rounded-lg" />
+                <Skeleton class="aspect-square rounded-md" />
             {/each}
         </div>
     {:else if error}

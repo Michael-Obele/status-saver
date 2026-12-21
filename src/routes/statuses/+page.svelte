@@ -128,8 +128,12 @@
 </script>
 
 <main
-    class="inset-top-header mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 px-4 pb-[calc(5.5rem_+_env(safe-area-inset-bottom))]"
+    class="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 px-4 pb-[calc(5.5rem_+_env(safe-area-inset-bottom))]"
 >
+    <div
+        class="sticky top-0 z-40 -mx-4 border-b border-border/60 bg-background/90 px-4 pb-2 backdrop-blur"
+        style="padding-top: calc(env(safe-area-inset-top, 0px) + 0.75rem)"
+    >
     <ScreenHeader
         title="Statuses"
         subtitle="Newest first. WhatsApp deletes them after a day."
@@ -151,7 +155,7 @@
             <Button
                 variant={selecting ? "secondary" : "ghost"}
                 size="sm"
-                class="h-11 gap-1.5 rounded-full px-3"
+                class="h-11 gap-1.5 rounded-md px-3"
                 aria-label={selecting ? "Done selecting" : "Select statuses"}
                 aria-pressed={selecting}
                 onclick={toggleSelectMode}
@@ -167,10 +171,11 @@
             </Button>
         {/snippet}
     </ScreenHeader>
+    </div>
 
     {#if saveNotice}
         <div
-            class="bg-primary/10 text-primary flex items-center gap-2 rounded-xl px-3 py-2 text-sm"
+            class="bg-primary/10 text-primary flex items-center gap-2 rounded-md px-3 py-2 text-sm"
             role="status"
         >
             <CheckIcon class="size-4 shrink-0" aria-hidden="true" />
@@ -226,7 +231,7 @@
             aria-label="Loading statuses"
         >
             {#each Array(9) as _, index (index)}
-                <Skeleton class="aspect-square rounded-lg" />
+                <Skeleton class="aspect-square rounded-md" />
             {/each}
         </div>
     {:else if library.error}

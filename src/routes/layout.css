@@ -137,3 +137,25 @@
     --success: #4ade80;
     --warning: #fbbf24;
 }
+
+/* Sonner toasts: larger, easier to read at arm's length on the phone. */
+[data-sonner-toaster] {
+    --width: min(92vw, 420px) !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+    font-size: 15px;
+    line-height: 1.45;
+    padding: 14px 16px;
+    border-radius: var(--radius);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-title] {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-description] {
+    font-size: 14px;
+    line-height: 1.45;
+}

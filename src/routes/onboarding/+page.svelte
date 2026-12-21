@@ -101,7 +101,7 @@
     {#if step === "welcome"}
         <div class="flex flex-1 flex-col justify-center gap-6 py-8">
             <div
-                class="bg-accent text-accent-foreground flex size-16 items-center justify-center rounded-2xl"
+                class="bg-accent text-accent-foreground flex size-16 items-center justify-center rounded-md"
             >
                 <ShieldCheckIcon class="size-8" aria-hidden="true" />
             </div>
@@ -148,12 +148,12 @@
                 </p>
             </div>
 
-            <div class="bg-muted rounded-xl border p-3">
+            <div class="bg-muted rounded-md border p-3">
                 <p class="text-muted-foreground text-xs">Look for</p>
                 <code
                     class="mt-1 block font-mono text-sm [overflow-wrap:anywhere]"
                 >
-                    {#each pathParts as part, index}{#if index > 0}<wbr
+                    {#each pathParts as part, index (index)}{#if index > 0}<wbr
                             />/{/if}{part}{/each}
                 </code>
                 <Button
@@ -225,7 +225,7 @@
     {:else if step === "save"}
         <div class="flex flex-1 flex-col justify-center gap-6 py-8">
             <div
-                class="bg-accent text-accent-foreground flex size-16 items-center justify-center rounded-2xl"
+                class="bg-accent text-accent-foreground flex size-16 items-center justify-center rounded-md"
             >
                 <FolderIcon class="size-8" aria-hidden="true" />
             </div>
@@ -238,7 +238,7 @@
                     folder if you keep media somewhere else.
                 </p>
             </div>
-            <div class="rounded-xl border p-3">
+            <div class="rounded-md border p-3">
                 <p class="text-muted-foreground text-xs">Saving to</p>
                 <p class="mt-1 text-sm font-medium [overflow-wrap:anywhere]">
                     {session.saveDestination}
@@ -279,7 +279,7 @@
     {:else}
         <div class="flex flex-1 flex-col justify-center gap-6 py-8">
             <div
-                class="bg-accent text-accent-foreground flex size-16 items-center justify-center rounded-2xl"
+                class="bg-accent text-accent-foreground flex size-16 items-center justify-center rounded-md"
             >
                 <BellIcon class="size-8" aria-hidden="true" />
             </div>
@@ -335,7 +335,7 @@
 <Sheet bind:open={whyOpen}>
     <SheetContent
         side="bottom"
-        class="rounded-t-3xl pb-[calc(env(safe-area-inset-bottom)+1rem)]"
+        class="rounded-t-md pb-[calc(env(safe-area-inset-bottom)+1rem)]"
     >
         <SheetHeader>
             <SheetTitle>Why pick a folder?</SheetTitle>

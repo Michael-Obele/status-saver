@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { Button } from '#lib/components/ui/button';
 
 	interface Props {
 		label: string;
@@ -12,9 +13,9 @@
 </script>
 
 {#if onclick}
-	<button
-		type="button"
-		class="focus-visible:ring-ring flex min-h-12 w-full items-center justify-between gap-3 py-2.5 text-left focus-visible:ring-2 focus-visible:outline-none"
+	<Button
+		variant="ghost"
+		class="focus-visible:ring-ring h-auto min-h-12 w-full justify-between gap-3 px-0 py-2.5 text-left whitespace-normal hover:bg-transparent focus-visible:ring-2 focus-visible:outline-none"
 		{onclick}
 	>
 		<span class="min-w-0">
@@ -26,7 +27,7 @@
 		{#if children}
 			{@render children()}
 		{/if}
-	</button>
+	</Button>
 {:else}
 	<div class="flex min-h-12 items-center justify-between gap-3 py-2.5">
 		<div class="min-w-0">

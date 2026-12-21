@@ -7,6 +7,7 @@
     import CheckIcon from "@lucide/svelte/icons/check";
     import MicIcon from "@lucide/svelte/icons/mic";
     import PlayIcon from "@lucide/svelte/icons/play";
+    import { Badge } from "#lib/components/ui/badge";
     import Thumb from "./Thumb.svelte";
 
     interface Props {
@@ -53,7 +54,7 @@
     type="button"
     data-status-key={item.key}
     class={[
-        "group bg-muted focus-visible:ring-ring relative aspect-square overflow-hidden rounded-lg border text-left transition-transform focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98]",
+        "group bg-muted focus-visible:ring-ring relative aspect-square overflow-hidden rounded-md border text-left transition-transform focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98]",
         selected
             ? "ring-primary ring-2 ring-offset-2 ring-offset-background"
             : "border-border/60",
@@ -67,53 +68,51 @@
     <Thumb {item} />
 
     {#if item.flavor === "business"}
-        <span
-            class="bg-background/85 text-foreground absolute top-1.5 left-1.5 flex size-6 items-center justify-center rounded-full backdrop-blur"
+        <Badge
+            variant="outline"
+            class="bg-background/85 absolute top-1.5 left-1.5 size-6 rounded-md p-0 backdrop-blur"
         >
-            <BriefcaseIcon class="size-3.5" aria-hidden="true" />
+            <BriefcaseIcon aria-hidden="true" />
             <span class="sr-only">WhatsApp Business</span>
-        </span>
+        </Badge>
     {/if}
 
     {#if selected}
-        <span
-            class="bg-primary text-primary-foreground absolute top-1.5 right-1.5 flex size-6 items-center justify-center rounded-full"
-        >
-            <CheckIcon class="size-3.5" aria-hidden="true" />
-        </span>
+        <Badge class="absolute top-1.5 right-1.5 size-6 rounded-md p-0">
+            <CheckIcon aria-hidden="true" />
+        </Badge>
     {:else if isNew && !saved}
-        <span
-            class="bg-primary text-primary-foreground absolute top-1.5 right-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
-        >
+        <Badge class="absolute top-1.5 right-1.5 px-1.5 text-[10px] font-semibold">
             New
-        </span>
+        </Badge>
     {/if}
 
     {#if saved}
-        <span
+        <Badge
+            variant="outline"
             class={[
-                "bg-background/90 text-foreground border-border/60 flex items-center gap-0.5 rounded-full border px-1.5 py-0.5 text-[10px] font-semibold backdrop-blur",
-                selected
-                    ? "absolute top-9 right-1.5"
-                    : "absolute top-1.5 right-1.5",
+                "bg-background/90 gap-0.5 px-1.5 text-[10px] font-semibold backdrop-blur",
+                item.flavor === "business"
+                    ? "absolute top-9 left-1.5"
+                    : "absolute top-1.5 left-1.5",
             ]}
             aria-hidden="true"
         >
-            <CheckIcon class="size-2.5" />
+            <CheckIcon />
             <span>Saved</span>
-        </span>
+        </Badge>
     {/if}
 
     {#if overlay}
-        <span
-            class="bg-foreground/70 text-background absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium tabular-nums backdrop-blur"
+        <Badge
+            class="bg-foreground/70 text-background absolute bottom-1.5 left-1.5 gap-1 px-1.5 text-[10px] font-medium tabular-nums backdrop-blur"
         >
             {#if item.kind === "video"}
-                <PlayIcon class="size-2.5" aria-hidden="true" />
+                <PlayIcon aria-hidden="true" />
             {:else if item.kind === "audio"}
-                <MicIcon class="size-2.5" aria-hidden="true" />
+                <MicIcon aria-hidden="true" />
             {/if}
             {overlay}
-        </span>
+        </Badge>
     {/if}
 </button>

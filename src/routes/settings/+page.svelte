@@ -19,6 +19,7 @@
         AlertDialogTitle,
     } from "#lib/components/ui/alert-dialog";
     import { Button } from "#lib/components/ui/button";
+    import { Input } from "#lib/components/ui/input";
     import {
         Select,
         SelectContent,
@@ -273,18 +274,18 @@
         {#if session.settings.quietHours.enabled}
             <SettingsRow label="From and to">
                 <div class="flex items-center gap-2">
-                    <input
+                    <Input
                         type="time"
-                        class="bg-background h-11 rounded-md border px-2 text-sm tabular-nums"
+                        class="h-11 w-[7.5rem] px-2 tabular-nums"
                         aria-label="Quiet hours start"
                         value={session.settings.quietHours.start}
                         onchange={(event) =>
                             updateQuietTime("start", event.currentTarget.value)}
                     />
                     <span class="text-muted-foreground text-xs">to</span>
-                    <input
+                    <Input
                         type="time"
-                        class="bg-background h-11 rounded-md border px-2 text-sm tabular-nums"
+                        class="h-11 w-[7.5rem] px-2 tabular-nums"
                         aria-label="Quiet hours end"
                         value={session.settings.quietHours.end}
                         onchange={(event) =>
@@ -502,7 +503,7 @@
 <Sheet bind:open={privacyOpen}>
     <SheetContent
         side="bottom"
-        class="rounded-t-3xl px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]"
+        class="rounded-t-md px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]"
     >
         <SheetHeader>
             <SheetTitle>What leaves this phone</SheetTitle>
@@ -527,7 +528,7 @@
 <Sheet bind:open={policyOpen}>
     <SheetContent
         side="bottom"
-        class="rounded-t-3xl px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]"
+        class="rounded-t-md px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]"
     >
         <SheetHeader>
             <SheetTitle>Privacy policy</SheetTitle>
@@ -569,7 +570,7 @@
 <Sheet bind:open={licencesOpen}>
     <SheetContent
         side="bottom"
-        class="rounded-t-3xl px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]"
+        class="rounded-t-md px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]"
     >
         <SheetHeader>
             <SheetTitle>Open-source licences</SheetTitle>
@@ -612,7 +613,7 @@
 <Sheet bind:open={instantExplainOpen}>
     <SheetContent
         side="bottom"
-        class="rounded-t-3xl pb-[calc(env(safe-area-inset-bottom)+1rem)]"
+        class="rounded-t-md pb-[calc(env(safe-area-inset-bottom)+1rem)]"
     >
         <SheetHeader>
             <SheetTitle>Instant detection needs extra access</SheetTitle>

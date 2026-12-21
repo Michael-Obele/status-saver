@@ -13,7 +13,7 @@
 
 <div class="flex flex-col items-center gap-4 px-6 py-12 text-center">
 	{#if Icon}
-		<div class="bg-muted text-muted-foreground flex size-14 items-center justify-center rounded-2xl">
+		<div class="bg-muted text-muted-foreground flex size-14 items-center justify-center rounded-md">
 			<span aria-hidden="true"><Icon class="size-7" /></span>
 		</div>
 	{/if}

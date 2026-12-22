@@ -24,7 +24,15 @@ import type {
  */
 
 const HOUR = 3_600_000;
+const MINUTE = 60_000;
+const DAY = 86_400_000;
 const STORAGE_KEY = "status-vault:mock:v1";
+
+export type MockFailureMethod =
+  | "listSaved"
+  | "listStatuses"
+  | "listFolders"
+  | "deleteSaved";
 
 interface MockState {
   folders: FolderGrant[];
@@ -138,11 +146,74 @@ function hash(value: string): number {
   return out;
 }
 
+function grantFor(flavor: FolderFlavor, now = Date.now()): FolderGrant {
+  const isBusiness = flavor === "business";
+  const packageName = isBusiness ? "com.whatsapp.w4b" : "com.whatsapp";
+  return {
+    uri: `content://com.android.externalstorage.documents/tree/primary%3AAndroid%2Fmedia%2F${packageName}%2FWhatsApp%2FMedia%2F.Statuses`,
+    flavor,
+    displayPath: `Android/media/${packageName}/WhatsApp/Media/.Statuses`,
+    grantedAt: now,
+    lastScanAt: null,
+  };
+}
+
+/** Mirrors the native SaveLocations.target album paths. */
+function albumFor(kind: StatusKind): string {
+  if (kind === "audio") return "Music/Status Saver";
+  if (kind === "other") return "Download/Status Saver";
+  return "Pictures/Status Saver";
+}
+
+/** The native file-name stamp: yyyy-MM-dd HH-mm-ss in local time. */
+function demoStamp(ms: number): string {
+  const date = new Date(ms);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}-${pad(date.getMinutes())}-${pad(date.getSeconds())}`;
+}
+
+function demoSize(kind: StatusKind, index: number): number {
+  if (kind === "video")
+    return 4_200_000 + ((index * 613_000) % (11_400_000 - 4_200_000));
+  if (kind === "audio")
+    return 60_000 + ((index * 7_000) % (140_000 - 60_000));
+  if (kind === "other") return 120_000 + ((index * 11_000) % 500_000);
+  return 180_000 + ((index * 137_000) % (2_700_000 - 180_000));
+}
+
+const SEED_OFFSETS: number[] = [
+  30 * MINUTE,
+  2 * HOUR,
+  5 * HOUR,
+  8 * HOUR,
+  12 * HOUR,
+  16 * HOUR,
+  20 * HOUR,
+  26 * HOUR,
+  30 * HOUR,
+  40 * HOUR,
+  3 * DAY,
+  4 * DAY,
+  5 * DAY,
+  7 * DAY,
+  10 * DAY,
+  14 * DAY,
+  18 * DAY,
+  22 * DAY,
+  26 * DAY,
+  35 * DAY,
+  45 * DAY,
+  60 * DAY,
+  90 * DAY,
+  120 * DAY,
+];
+
 export class MockStatusVault implements StatusVaultPlugin {
   private state: MockState;
   private listeners = new Map<string, Set<(payload: unknown) => void>>();
   private previewTokens = new Map<string, string>();
   private cancelRequested = false;
+  private failures = new Map<MockFailureMethod, string[]>();
 
   constructor() {
     this.state = this.load();
@@ -180,6 +251,13 @@ export class MockStatusVault implements StatusVaultPlugin {
     for (const listener of this.listeners.get(event) ?? []) listener(payload);
   }
 
+  private consumeFailure(method: MockFailureMethod): void {
+    const queue = this.failures.get(method);
+    const code = queue?.shift();
+    if (!queue || queue.length === 0) this.failures.delete(method);
+    if (code) throw Object.assign(new Error(`Mock failure: ${method}`), { code });
+  }
+
   private folder(uri: string): FolderGrant | undefined {
     return this.state.folders.find((folder) => folder.uri === uri);
   }
@@ -213,20 +291,14 @@ export class MockStatusVault implements StatusVaultPlugin {
       (folder) => folder.flavor === options.flavor,
     );
     if (existing) return existing;
-    const isBusiness = options.flavor === "business";
-    const grant: FolderGrant = {
-      uri: `content://com.android.externalstorage.documents/tree/primary%3AAndroid%2Fmedia%2F${isBusiness ? "com.whatsapp.w4b" : "com.whatsapp"}%2FWhatsApp%2FMedia%2F.Statuses`,
-      flavor: options.flavor,
-      displayPath: `Android/media/${isBusiness ? "com.whatsapp.w4b" : "com.whatsapp"}/WhatsApp/Media/.Statuses`,
-      grantedAt: Date.now(),
-      lastScanAt: null,
-    };
+    const grant = grantFor(options.flavor);
     this.state.folders = [...this.state.folders, grant];
     this.persist();
     return grant;
   }
 
   async listFolders(): Promise<FolderGrant[]> {
+    this.consumeFailure("listFolders");
     return this.state.folders;
   }
 
@@ -248,6 +320,7 @@ export class MockStatusVault implements StatusVaultPlugin {
   }
 
   async listStatuses(options: { uri: string }): Promise<StatusItem[]> {
+    this.consumeFailure("listStatuses");
     const folder = this.folder(options.uri);
     if (!folder)
       throw Object.assign(new Error("No folder access"), {
@@ -330,13 +403,7 @@ export class MockStatusVault implements StatusVaultPlugin {
         continue;
       }
       existing.add(identity);
-      const album =
-        options.album ??
-        (item.kind === "video"
-          ? "Movies"
-          : item.kind === "audio"
-            ? "Music"
-            : "Pictures");
+      const album = options.album ?? albumFor(item.kind);
       this.state.saved = [
         {
           uri: `content://media/external/file/mock-${this.state.saved.length + 1}`,
@@ -345,7 +412,7 @@ export class MockStatusVault implements StatusVaultPlugin {
           kind: item.kind,
           size: item.size,
           savedAt: Date.now(),
-          album: this.state.saveFolder?.displayPath ?? `${album}/StatusVault`,
+          album: this.state.saveFolder?.displayPath ?? album,
           thumbUrl: item.thumbUrl,
         },
         ...this.state.saved,
@@ -390,6 +457,7 @@ export class MockStatusVault implements StatusVaultPlugin {
   }
 
   async listSaved(): Promise<SavedItem[]> {
+    this.consumeFailure("listSaved");
     return this.state.saved;
   }
 
@@ -403,6 +471,7 @@ export class MockStatusVault implements StatusVaultPlugin {
   }
 
   async deleteSaved(options: { uris: string[] }): Promise<void> {
+    this.consumeFailure("deleteSaved");
     const doomed = new Set(options.uris);
     this.state.saved = this.state.saved.filter((item) => !doomed.has(item.uri));
     this.persist();
@@ -410,6 +479,28 @@ export class MockStatusVault implements StatusVaultPlugin {
 
   async openSaved(): Promise<void> {
     // Native gallery intent; no-op in a browser.
+  }
+
+  async prepareSavedPreview(options: {
+    uri: string;
+  }): Promise<{ url: string; token: string }> {
+    const item = this.state.saved.find((entry) => entry.uri === options.uri);
+    if (!item) throw Object.assign(new Error("Gone"), { code: "FILE_GONE" });
+    const url =
+      item.kind === "video"
+        ? "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"
+        : item.kind === "audio"
+          ? "https://interactive-examples.mdn.mozilla.net/media/cc0-audio/t-rex-roar.mp3"
+          : item.kind === "image"
+            ? (item.thumbUrl ?? "")
+            : null;
+    if (url === null)
+      throw Object.assign(new Error("Unsupported media"), {
+        code: "UNSUPPORTED_MEDIA",
+      });
+    const token = `saved-preview:${options.uri}`;
+    this.previewTokens.set(token, options.uri);
+    return { url, token };
   }
 
   async markSeen(options: { keys: string[] }): Promise<void> {
@@ -497,6 +588,107 @@ export class MockStatusVault implements StatusVaultPlugin {
 
   async openSaveFolder(): Promise<void> {
     // The system gallery is a native surface; nothing to do in a browser.
+  }
+
+  // Dev and demo helpers (browser development only).
+
+  seedDemo(options: { savedCount?: number; statuses?: boolean } = {}): {
+    saved: number;
+    statuses: number;
+  } {
+    const savedCount = Math.max(
+      0,
+      Math.min(60, Math.trunc(options.savedCount ?? 24)),
+    );
+    const withStatuses = options.statuses ?? true;
+    const now = Date.now();
+    const state = defaults();
+    if (withStatuses) {
+      state.folders = [grantFor("whatsapp", now), grantFor("business", now)];
+      state.items = {};
+      for (const folder of state.folders)
+        state.items[folder.uri] = makeItems(folder, now);
+      state.seen = [];
+      state.monitoring = { ...state.monitoring, lastRunAt: now };
+    }
+
+    const saved: SavedItem[] = [];
+    let serial = 1;
+    const push = (entry: Omit<SavedItem, "uri">) => {
+      saved.push({
+        uri: `content://media/external/file/mock-saved-${serial++}`,
+        ...entry,
+      });
+    };
+
+    // The newest few saved entries are copies of real status items so
+    // getSavedKeys can mark them as already saved.
+    if (withStatuses && savedCount > 0) {
+      const matched = state.folders
+        .flatMap((folder) => state.items[folder.uri].slice(0, 2))
+        .slice(0, savedCount);
+      matched.forEach((item, index) => {
+        push({
+          name: item.name,
+          mime: item.mime,
+          kind: item.kind,
+          size: item.size,
+          savedAt: now - (index + 1) * 20 * MINUTE,
+          album: albumFor(item.kind),
+          thumbUrl: item.thumbUrl,
+        });
+      });
+    }
+
+    for (let index = 0; saved.length < savedCount; index++) {
+      const kind = KIND_CYCLE[index % KIND_CYCLE.length];
+      const offset =
+        SEED_OFFSETS[index % SEED_OFFSETS.length] +
+        Math.floor(index / SEED_OFFSETS.length) * 10 * DAY;
+      const savedAt = now - offset;
+      push({
+        name: `${demoStamp(savedAt)}-demo${String(index + 1).padStart(4, "0")}.${EXTENSION[kind]}`,
+        mime: MIME[kind],
+        kind,
+        size: demoSize(kind, index),
+        savedAt,
+        album: albumFor(kind),
+        thumbUrl: thumbSvg(kind, index + 1),
+      });
+    }
+
+    state.saved = saved.sort((a, b) => b.savedAt - a.savedAt);
+    this.state = state;
+    this.persist();
+    return {
+      saved: state.saved.length,
+      statuses: state.folders.reduce(
+        (total, folder) => total + (state.items[folder.uri]?.length ?? 0),
+        0,
+      ),
+    };
+  }
+
+  reset(): void {
+    this.state = defaults();
+    this.failures.clear();
+    this.previewTokens.clear();
+    this.cancelRequested = false;
+    this.persist();
+  }
+
+  devFailNext(method: MockFailureMethod, code = "INTERNAL"): void {
+    const queue = this.failures.get(method) ?? [];
+    queue.push(code);
+    this.failures.set(method, queue);
+  }
+
+  devCounts(): { saved: number; statuses: number } {
+    const statuses = this.state.folders.reduce((total, folder) => {
+      const items = this.state.items[folder.uri] ?? makeItems(folder, Date.now());
+      return total + items.length;
+    }, 0);
+    return { saved: this.state.saved.length, statuses };
   }
 
   async addListener<T>(

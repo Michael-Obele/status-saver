@@ -154,14 +154,35 @@ class ThumbnailCache(
 
     fun size(): Long = directory.walkTopDown().filter { it.isFile }.sumOf { it.length() }
 
-    fun clear(): Long {
-        val freed = size()
-        // saved/ lives below thumbs/, so remove whole subtrees rather than direct children.
-        directory.listFiles()?.forEach { it.deleteRecursively() }
-        return freed
-    }
+    /**
+     * Clears preview thumbnails only. saved/ holds the Saved tab thumbnail cache owned by
+     * SavedMediaRepository, so clearing previews keeps it.
+     */
+    fun clear(): Long = clearThumbnailDirectory(directory)
 
     private companion object {
         const val DEFAULT_SIZE = 256
     }
+}
+
+/**
+ * Removes every child of [directory] except the one named [keepName], recursively.
+ * Returns the bytes of files that were actually deleted, so a failed delete is not counted.
+ */
+internal fun clearThumbnailDirectory(directory: File, keepName: String = "saved"): Long {
+    val children = directory.listFiles() ?: return 0
+    var freed = 0L
+    for (child in children) {
+        if (child.name == keepName) continue
+        // Bottom-up: files are counted and removed before their now-empty directories.
+        child.walkBottomUp().forEach { entry ->
+            if (entry.isFile) {
+                val length = entry.length()
+                if (entry.delete()) freed += length
+            } else {
+                entry.delete()
+            }
+        }
+    }
+    return freed
 }

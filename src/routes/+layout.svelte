@@ -12,6 +12,7 @@
     import { page } from "$app/state";
     import { toast } from "#lib/toast.svelte";
     import { deepLinkTarget } from "#lib/native/links";
+    import DevToolsMount from "#lib/dev/DevToolsMount.svelte";
     import {
         backToStatuses,
         clearViewerFromStatuses,
@@ -168,6 +169,18 @@
     position="bottom-center"
     visibleToasts={3}
     duration={7000}
-    offset="calc(env(safe-area-inset-bottom) + 5.25rem)"
-    mobileOffset="calc(env(safe-area-inset-bottom) + 5.25rem)"
+    offset={{
+        bottom: "calc(env(safe-area-inset-bottom) + 5.25rem)",
+        left: "max(1rem, calc((100vw - 420px) / 2))",
+        right: "max(1rem, calc((100vw - 420px) / 2))",
+    }}
+    mobileOffset={{
+        bottom: "calc(env(safe-area-inset-bottom) + 5.25rem)",
+        left: "1rem",
+        right: "1rem",
+    }}
 />
+
+{#if import.meta.env.DEV}
+    <DevToolsMount />
+{/if}

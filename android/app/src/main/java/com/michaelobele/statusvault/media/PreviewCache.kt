@@ -27,12 +27,31 @@ class PreviewCache(private val context: Context) {
         // Only an allow-listed extension from our own MIME table may reach the file name.
         val extension = MimeTypes.extensionOf(item.mime).ifEmpty { "bin" }
         val file = File(directory, "${sha1(item.key)}-${UUID.randomUUID()}.$extension")
-        try {
+        return store(file) {
             if (item.kind == StatusKind.IMAGE && item.size > EIGHT_MB) {
                 downsample(item.uri, open, file)
             } else {
                 open(item.uri).use { input -> file.outputStream().use { output -> input.copyTo(output) } }
             }
+        }
+    }
+
+    /**
+     * A preview copy of one saved document. The caller has already checked that the URI is
+     * listed, so the file name can hash it; [release] deletes the copy like any other token.
+     */
+    fun prepareSaved(uri: Uri, mime: String, open: (Uri) -> InputStream): Pair<File, String> {
+        val extension = MimeTypes.extensionOf(mime).ifEmpty { "bin" }
+        val file = File(directory, "saved-${sha1(uri.toString())}-${UUID.randomUUID()}.$extension")
+        return store(file) {
+            open(uri).use { input -> file.outputStream().use { output -> input.copyTo(output) } }
+        }
+    }
+
+    /** Writes one cached file and registers its token; a failed write leaves nothing behind. */
+    private fun store(file: File, write: () -> Unit): Pair<File, String> {
+        try {
+            write()
         } catch (error: Exception) {
             file.delete()
             throw if (error is VaultException) error else VaultException(ErrorCodes.FILE_GONE, error.message, error)

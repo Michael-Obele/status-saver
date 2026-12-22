@@ -24,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
+import java.io.InputStream
 
 data class SavedMedia(
     val uri: Uri,
@@ -58,6 +59,13 @@ class SavedMediaRepository(private val context: Context, private val store: Stat
     fun list(saveFolder: SaveFolder?, withThumbnails: Boolean = true): List<SavedMedia> =
         if (saveFolder != null) listTree(saveFolder, withThumbnails) else listGallery(withThumbnails)
 
+    /** The one currently listed saved entry for [uri], or FILE_GONE for anything else. */
+    fun requireListed(uri: String): SavedMedia {
+        val folder = store.snapshot().settings.saveFolder
+        return list(folder, withThumbnails = false).firstOrNull { it.uri.toString() == uri }
+            ?: throw VaultException(ErrorCodes.FILE_GONE)
+    }
+
     /** URIs this app wrote, kept as defence-in-depth for delete authorisation. */
     private fun recorded(): Set<String> = store.snapshot().saved
 
@@ -76,7 +84,7 @@ class SavedMediaRepository(private val context: Context, private val store: Stat
                     size = file.length(),
                     savedAt = file.lastModified(),
                     album = folder.displayPath,
-                    thumbFile = if (withThumbnails) thumbnail(file.uri, name, mime) else null
+                    thumbFile = if (withThumbnails) safeThumbnail(file.uri, name, mime) else null
                 )
             }
             .sortedByDescending { it.savedAt }
@@ -119,7 +127,7 @@ class SavedMediaRepository(private val context: Context, private val store: Stat
                             size = cursor.getLong(sizeColumn),
                             savedAt = cursor.getLong(dateColumn) * 1000,
                             album = cursor.getString(pathColumn)?.trimEnd('/') ?: bucket.relativePath,
-                            thumbFile = if (withThumbnails) thumbnail(uri, name, mime) else null
+                            thumbFile = if (withThumbnails) safeThumbnail(uri, name, mime) else null
                         )
                     }
                 }
@@ -194,6 +202,10 @@ class SavedMediaRepository(private val context: Context, private val store: Stat
         }
     }
 
+    /** Opens a listed saved document for copying; a provider that has nothing is FILE_GONE. */
+    fun openStream(uri: Uri): InputStream =
+        resolver.openInputStream(uri) ?: throw VaultException(ErrorCodes.FILE_GONE)
+
     /** A provider name may only contribute an allow-listed extension, never a path. */
     private fun safeName(uri: Uri, mime: String): String {
         val raw = GallerySaver.nameOf(context, uri) ?: "status"
@@ -206,29 +218,55 @@ class SavedMediaRepository(private val context: Context, private val store: Stat
         return if (extension.isEmpty()) base else "$base.$extension"
     }
 
-    private fun thumbnail(uri: Uri, name: String, mime: String): File? {
+    /** A thumbnail failure must never hide a saved file from the list. */
+    private fun safeThumbnail(uri: Uri, name: String, mime: String): File? = try {
+        thumbnail(uri, name, mime)
+    } catch (error: Exception) {
+        Log.w(TAG, "Thumbnail failed for $name", error)
+        null
+    }
+
+    private fun thumbnail(uri: Uri, name: String, mime: String): File? = try {
         val file = File(thumbDir, sha1(uri.toString()) + ".jpg")
         synchronized(lockFor(file)) {
-            if (file.exists() && file.length() > 0) return file
-            if (mime.startsWith("audio/")) return null
-            val bitmap = try {
-                resolver.loadThumbnail(uri, Size(256, 256), null)
-            } catch (error: Exception) {
-                Log.w(TAG, "No system thumbnail for $name, decoding instead", error)
-                fallbackThumbnail(uri, mime)
-            } ?: return null
-            return try {
-                writeJpeg(bitmap, file)
+            if (file.exists() && file.length() > 0) {
                 file
-            } finally {
-                bitmap.recycle()
+            } else if (mime.startsWith("audio/")) {
+                null
+            } else {
+                // saved/ can be cleared from under us by the preview cache, so recreate it.
+                thumbDir.mkdirs()
+                val bitmap = try {
+                    resolver.loadThumbnail(uri, Size(256, 256), null)
+                } catch (error: Exception) {
+                    Log.w(TAG, "No system thumbnail for $name, decoding instead", error)
+                    fallbackThumbnail(uri, mime)
+                }
+                if (bitmap == null) {
+                    null
+                } else {
+                    try {
+                        writeJpeg(bitmap, file)
+                        file
+                    } finally {
+                        bitmap.recycle()
+                    }
+                }
             }
         }
+    } catch (error: Exception) {
+        Log.w(TAG, "Could not build thumbnail for $name", error)
+        null
     }
 
     /** Unique temp plus an atomic rename: a concurrent render can never truncate the cache. */
     private fun writeJpeg(bitmap: Bitmap, file: File) {
-        val temp = File.createTempFile("thumb", ".tmp", file.parentFile)
+        val parent = file.parentFile
+        parent?.mkdirs()
+        if (parent == null || !parent.isDirectory) {
+            throw VaultException(ErrorCodes.INTERNAL, "Could not create thumbnail directory")
+        }
+        val temp = File.createTempFile("thumb", ".tmp", parent)
         try {
             FileOutputStream(temp).use { stream ->
                 if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 85, stream)) {

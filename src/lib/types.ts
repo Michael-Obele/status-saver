@@ -125,6 +125,10 @@ export interface StatusVaultPlugin {
   getSavedKeys(options: { keys: string[] }): Promise<string[]>;
   deleteSaved(options: { uris: string[] }): Promise<void>;
   openSaved(options: { uri: string }): Promise<void>;
+  /** Saved preview tokens are released with the shared releasePreview call. */
+  prepareSavedPreview(options: {
+    uri: string;
+  }): Promise<{ url: string; token: string }>;
 
   // Seen and notifications
   markSeen(options: { keys: string[] }): Promise<void>;

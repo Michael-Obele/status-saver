@@ -23,7 +23,7 @@ Thumbs.db
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 
-# Status Vault
+# Status Saver
 /plan
 /android/.gradle
 /android/build

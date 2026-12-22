@@ -200,10 +200,19 @@
     // Repeats allowed (hold to keep seeking); dropdown content portals outside.
     function onKeydownCapture(event: KeyboardEvent): void {
         if (event.ctrlKey || event.metaKey || event.altKey) return;
-        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-        event.preventDefault();
-        event.stopPropagation();
-        seekBy(event.key === "ArrowLeft" ? -5 : 5);
+        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+            event.preventDefault();
+            event.stopPropagation();
+            seekBy(event.key === "ArrowLeft" ? -5 : 5);
+            return;
+        }
+        if ((event.key === "Home" || event.key === "End") && duration > 0) {
+            event.preventDefault();
+            event.stopPropagation();
+            previewTime = event.key === "Home" ? 0 : duration;
+            scrubbing = true;
+            scrubDirty = true;
+        }
     }
 
     function onKeydown(event: KeyboardEvent): void {
@@ -358,8 +367,9 @@
                     disabled={duration <= 0}
                     aria-label="Seek"
                     onValueChange={(value) => {
+                        // Bits UI echoes snapped playback values; only a real grab moves the preview.
+                        if (!scrubbing) return;
                         previewTime = value;
-                        scrubbing = true;
                         scrubDirty = true;
                     }}
                 />

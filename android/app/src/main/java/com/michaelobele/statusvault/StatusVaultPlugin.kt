@@ -530,11 +530,23 @@ class StatusVaultPlugin : Plugin() {
         val uri = call.getString("uri") ?: return call.reject("Missing uri", ErrorCodes.FILE_GONE)
         runCall(call) {
             // Only a URI the Saved tab actually listed may be opened.
-            val allowed = savedMedia.list(store.snapshot().settings.saveFolder, withThumbnails = false)
-                .any { it.uri.toString() == uri }
-            if (!allowed) throw VaultException(ErrorCodes.FILE_GONE)
-            savedMedia.open(Uri.parse(uri))
+            val entry = savedMedia.requireListed(uri)
+            savedMedia.open(entry.uri)
             call.resolve()
+        }
+    }
+
+    @PluginMethod
+    fun prepareSavedPreview(call: PluginCall) {
+        val uri = call.getString("uri") ?: return call.reject("Missing uri", ErrorCodes.FILE_GONE)
+        runCall(call) {
+            // Only a currently listed saved item may be previewed, never an arbitrary URI.
+            val entry = savedMedia.requireListed(uri)
+            val (file, token) = previews.prepareSaved(entry.uri, entry.mime) { target ->
+                savedMedia.openStream(target)
+            }
+            // releasePreview releases this token exactly like a status preview token.
+            call.resolve(JSObject().put("url", cacheUrl(file)).put("token", token))
         }
     }
 

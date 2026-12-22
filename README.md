@@ -30,7 +30,16 @@ bun run dev
 ```
 
 The UI runs in a browser against a mock of the native bridge, so most work
-needs no device.
+needs no device. Final checks run on a phone: build the release APK, install
+it, and use the app with a real status folder.
+
+## Dev triggers
+
+In `bun run dev`, a small flask button opens dev tools, and
+`window.__statusSaver` exposes the same helpers (`seedDemo`, `resetDemo`,
+`showToast`, `failNext`, `navigate`, `reload`, `info`). Example:
+`await window.__statusSaver.seedDemo(); window.__statusSaver.reload("/saved")`.
+None of this is included in production builds.
 
 ## Check and test
 
@@ -53,6 +62,22 @@ Kotlin unit tests:
 cd android && ./gradlew :app:testDebugUnitTest
 ```
 
+## Releases
+
+Every push to `main` runs `.github/workflows/release.yml`, which:
+
+- reads the conventional commits since the last tag (a `feat` bumps the minor
+  version, a `!` or `BREAKING CHANGE` bumps the major, anything else bumps the
+  patch) with `scripts/bump-version.mjs`;
+- runs the checks and tests, builds and signs the APK;
+- tags `v<version>`, pushes the version commit, and attaches
+  `status-saver-<version>.apk` plus its `.sha256` to GitHub Releases.
+
+`versionCode` is derived from `versionName` in `android/app/build.gradle`
+(`major * 10000 + minor * 100 + patch`), so it never needs a manual bump.
+Obtainium can follow the Releases page for updates.
+
+
 ## Where things live
 
 ```
@@ -62,14 +87,16 @@ src/lib/components/ shadcn-svelte ui, app compositions, layout
 src/routes/         onboarding, statuses, viewer, saved, settings
 android/app/src/main/java/com/michaelobele/statusvault/
                     the Kotlin plugin and its saf, media, gallery, state,
-                    work, notify and privacy packages
+                    work and notify packages
+.github/workflows/  Release: version, signed APK, GitHub Releases
+scripts/            bump-version.mjs, the semver bump the workflow calls
 ```
 
 ## Distribution
 
-No Google Play and no IzzyOnDroid. A signed APK ships through GitHub Releases
-(Obtainium can update it), with F-Droid as the open-source store once the app is
-stable.
+No Google Play and no IzzyOnDroid. Every push to main publishes a signed APK
+on GitHub Releases (Obtainium can update it), with F-Droid as the
+open-source store once the app is stable.
 
 ## Privacy
 

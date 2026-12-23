@@ -166,16 +166,16 @@
 
 {@render children()}
 <Toaster
-    position="bottom-center"
+    position="top-center"
     visibleToasts={3}
     duration={7000}
     offset={{
-        bottom: "calc(env(safe-area-inset-bottom) + 5.25rem)",
+        top: "calc(env(safe-area-inset-top) + 0.75rem)",
         left: "max(1rem, calc((100vw - 420px) / 2))",
         right: "max(1rem, calc((100vw - 420px) / 2))",
     }}
     mobileOffset={{
-        bottom: "calc(env(safe-area-inset-bottom) + 5.25rem)",
+        top: "calc(env(safe-area-inset-top) + 0.75rem)",
         left: "1rem",
         right: "1rem",
     }}

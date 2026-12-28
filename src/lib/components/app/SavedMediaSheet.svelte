@@ -2,6 +2,7 @@
 	import MicIcon from "@lucide/svelte/icons/mic";
 	import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
 	import { Button, LoadingIndicator } from "material/svelte";
+	import AppDialog from "#lib/components/app/AppDialog.svelte";
 	import AppSheet from "#lib/components/app/AppSheet.svelte";
 	import VideoPlayer from "#lib/components/app/VideoPlayer.svelte";
 	import ZoomableImage from "#lib/components/app/ZoomableImage.svelte";
@@ -19,6 +20,7 @@
 		items: SavedItem[];
 		startUri: string | null;
 		onexternal: (item: SavedItem) => void;
+		ondelete: (item: SavedItem) => Promise<void>;
 	}
 
 	let {
@@ -26,6 +28,7 @@
 		items,
 		startUri,
 		onexternal,
+		ondelete,
 	}: Props = $props();
 
 	const session = getSession();
@@ -34,6 +37,9 @@
 	let previewUrl = $state<string | null>(null);
 	let loading = $state(false);
 	let error = $state<string | null>(null);
+	let confirmDeleteOpen = $state(false);
+	let pendingDelete = $state<SavedItem | null>(null);
+	let deleting = $state(false);
 
 	const slides = $derived(items);
 	const safeCurrent = $derived(
@@ -97,6 +103,12 @@
 			sessionStartUri = startUri;
 		}
 		wasOpen = isOpen;
+	});
+
+	// Deleting the last slide empties the list: close rather than strand an
+	// empty sheet. (safeCurrent already clamps next/previous otherwise.)
+	$effect(() => {
+		if (open && slides.length === 0) open = false;
 	});
 
 	function resumeIndex(): number {
@@ -166,6 +178,28 @@
 		// Close first so the preview token is released before the app switch.
 		open = false;
 		onexternal(chosen);
+	}
+
+	function askDelete(): void {
+		if (!active || deleting) return;
+		pendingDelete = active;
+		confirmDeleteOpen = true;
+	}
+
+	async function confirmDelete(): Promise<void> {
+		const target = pendingDelete;
+		if (!target || deleting) return;
+		deleting = true;
+		try {
+			// The page owns the bridge call, reload and error toast.
+			await ondelete(target);
+		} catch {
+			// Surfaced by the page; the slide is still here either way.
+		} finally {
+			deleting = false;
+			confirmDeleteOpen = false;
+			pendingDelete = null;
+		}
 	}
 </script>
 
@@ -269,7 +303,7 @@
 								</div>
 							{:else}
 								<div
-									class="flex h-full min-h-48 items-center justify-center opacity-50"
+									class="relative flex h-full min-h-48 items-center justify-center opacity-50"
 								>
 									{#if slide.thumbUrl}
 										<img
@@ -278,6 +312,11 @@
 											class="max-h-full max-w-full rounded-2xl object-contain"
 											draggable="false"
 										/>
+										<span
+											class="bg-inverse-surface/85 text-inverse-on-surface pointer-events-none absolute bottom-1.5 left-1.5 rounded-full px-2 py-0.5 text-xs leading-4 font-medium"
+										>
+											{kindLabel(slide.kind)}
+										</span>
 									{:else}
 										<span
 											class="text-muted-foreground flex flex-col items-center gap-2 text-xs"
@@ -304,6 +343,51 @@
 			>
 				Open in another app
 			</Button>
+			<Button
+				variant="text"
+				size="m"
+				class="mt-1 grid w-full"
+				icon={icon("trash")}
+				ariaLabel="Delete this file"
+				style="--mtrl-button-text-color: var(--mtrl-sys-color-error)"
+				disabled={deleting}
+				onclick={askDelete}
+			>
+				Delete
+			</Button>
 		{/if}
 	</div>
 </AppSheet>
+
+<AppDialog
+	open={confirmDeleteOpen}
+	headline="Delete this file?"
+	onclose={() => {
+		if (!deleting) confirmDeleteOpen = false;
+	}}
+>
+	{#if pendingDelete}
+		<p class="text-sm leading-relaxed">
+			This removes this {kindLabel(pendingDelete.kind).toLowerCase()} ({formatBytes(
+				pendingDelete.size,
+			)}). It cannot be undone.
+		</p>
+	{/if}
+	{#snippet actions()}
+		<Button
+			variant="text"
+			disabled={deleting}
+			onclick={() => (confirmDeleteOpen = false)}
+		>
+			Cancel
+		</Button>
+		<Button
+			variant="text"
+			style="--mtrl-button-text-color: var(--mtrl-sys-color-error)"
+			disabled={deleting}
+			onclick={confirmDelete}
+		>
+			{deleting ? "Deleting…" : "Delete"}
+		</Button>
+	{/snippet}
+</AppDialog>

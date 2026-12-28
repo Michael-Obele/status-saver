@@ -66,9 +66,12 @@
 		/>
 	{:else}
 		<span
-			class="text-muted-foreground absolute inset-0 flex items-center justify-center"
+			class="text-muted-foreground absolute inset-0 flex flex-col items-center justify-center gap-1 px-1"
 		>
 			<Icon class="size-8" aria-hidden="true" />
+			<span class="text-center text-xs leading-tight">
+				{kindLabel(item.kind)}
+			</span>
 		</span>
 	{/if}
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { kindLabel } from "#lib/media";
     import { thumbCache } from "#lib/thumbCache";
     import type { StatusItem } from "#lib/types";
     import { kindIcon } from "./kind-icon";
@@ -80,8 +81,9 @@
     />
 {:else}
     <span
-        class="text-muted-foreground absolute inset-0 flex items-center justify-center"
+        class="text-muted-foreground absolute inset-0 flex flex-col items-center justify-center gap-1"
     >
         <Icon class="size-8" aria-hidden="true" />
+        <span class="text-xs">{kindLabel(item.kind)}</span>
     </span>
 {/if}

@@ -66,7 +66,14 @@
 				decoding="async"
 			/>
 		{:else}
-			<Icon class="text-muted-foreground size-6" aria-hidden="true" />
+			<span
+				class="text-muted-foreground flex flex-col items-center justify-center gap-0.5"
+			>
+				<Icon class="size-5" aria-hidden="true" />
+				<span class="text-[10px] leading-tight">
+					{kindLabel(item.kind)}
+				</span>
+			</span>
 		{/if}
 	</span>
 

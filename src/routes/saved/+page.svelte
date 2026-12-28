@@ -356,6 +356,27 @@
 		confirmOpen = false;
 	}
 
+	// Single-file delete from the carousel sheet; mirrors deleteSelected's
+	// toast + reload, minus manage-mode teardown (the sheet stays open and
+	// its pager clamps to the next/previous slide as the list shrinks).
+	async function deleteFromSheet(item: SavedItem): Promise<void> {
+		if (deleting) return;
+		deleting = true;
+		try {
+			await session.bridge.deleteSaved({ uris: [item.uri] });
+			toast.success(`Deleted ${formatCount(1, "file")}`, {
+				description: `Freed ${formatBytes(item.size)} from ${destination}`,
+			});
+			await load();
+			await library.refreshSavedKeys().catch(() => {});
+		} catch (caught) {
+			const appError = toAppError(caught);
+			toast.error(appError.title, { description: appError.body });
+		} finally {
+			deleting = false;
+		}
+	}
+
 	function columnsIcon() {
 		if (columns === 2) return icon("columns-2");
 		if (columns === 3) return icon("columns-3");
@@ -786,4 +807,5 @@
 	items={filtered}
 	{startUri}
 	onexternal={openExternally}
+	ondelete={deleteFromSheet}
 />

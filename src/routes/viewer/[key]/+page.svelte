@@ -17,6 +17,7 @@
 	import ZoomableImage from "#lib/components/app/ZoomableImage.svelte";
 	import MediaPager from "#lib/components/app/MediaPager.svelte";
 	import AppSheet from "#lib/components/app/AppSheet.svelte";
+	import { kindIcon } from "#lib/components/app/kind-icon";
 	import {
 		formatBytes,
 		formatDateTime,
@@ -31,6 +32,7 @@
 		noteViewerKey,
 	} from "#lib/navigation";
 	import { kindArticle, kindLabel } from "#lib/media";
+	import { thumbCache } from "#lib/thumbCache";
 	import { toAppError } from "#lib/native/errors";
 	import { getLibrary } from "#lib/state/library.svelte";
 	import { getSession } from "#lib/state/session.svelte";
@@ -55,6 +57,18 @@
 	const routeIndex = $derived(slides.findIndex((slide) => slide.key === key));
 	const activeIndex = $derived(routeIndex < 0 ? 0 : routeIndex);
 	const total = $derived(slides.length);
+
+	// Warm every slide's thumbnail (also covers deep links that never
+	// mounted the statuses grid); keyed on slide keys only, so swiping
+	// between slides does not re-trigger it.
+	let prefetchSignature = "";
+	$effect(() => {
+		const keys = slides.map((slide) => slide.key);
+		const signature = keys.join("\n");
+		if (keys.length === 0 || signature === prefetchSignature) return;
+		prefetchSignature = signature;
+		thumbCache.prefetch(keys);
+	});
 
 	let previewUrl = $state<string | null>(null);
 	let previewToken = $state<string | null>(null);
@@ -274,7 +288,8 @@
 			>
 				{#snippet children(i)}
 					{@const slide = slides[i]}
-					<div class="flex h-full items-center justify-center px-4">
+					{@const SlideIcon = kindIcon(slide.kind)}
+					<div class="relative flex h-full items-center justify-center px-4">
 						{#if slide.key === item?.key}
 							{#if mediaError}
 								<div
@@ -341,7 +356,7 @@
 							{/if}
 						{:else}
 							<div
-								class="flex size-full items-center justify-center"
+								class="relative flex size-full items-center justify-center"
 							>
 								{#if slide.thumbUrl}
 									<img
@@ -351,10 +366,16 @@
 										draggable="false"
 									/>
 								{:else}
-									<span class="text-muted-foreground text-xs">
-										{kindLabel(slide.kind)}
-									</span>
+									<SlideIcon
+										class="text-muted-foreground size-10"
+										aria-hidden="true"
+									/>
 								{/if}
+								<span
+									class="bg-inverse-surface/85 text-inverse-on-surface pointer-events-none absolute bottom-1.5 left-4 rounded-full px-2 py-0.5 text-xs leading-4 font-medium"
+								>
+									{kindLabel(slide.kind)}
+								</span>
 							</div>
 						{/if}
 					</div>

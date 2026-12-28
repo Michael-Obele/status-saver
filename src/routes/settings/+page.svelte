@@ -7,10 +7,11 @@
 		Button,
 		ButtonGroup,
 		ButtonGroupItem,
+		Datepicker,
 		Select,
 		SelectOption,
 		Switch,
-		TextField,
+		Timepicker,
 	} from "material/svelte";
 	import { toast } from "#lib/toast.svelte";
 	import BottomNav from "#lib/components/layout/BottomNav.svelte";
@@ -19,7 +20,7 @@
 	import AppSheet from "#lib/components/app/AppSheet.svelte";
 	import SettingsRow from "#lib/components/app/SettingsRow.svelte";
 	import SettingsSection from "#lib/components/app/SettingsSection.svelte";
-	import { formatBytes } from "#lib/format";
+	import { formatBytes, formatIsoDate } from "#lib/format";
 	import { toAppError } from "#lib/native/errors";
 	import { getSession } from "#lib/state/session.svelte";
 	import type { FolderFlavor } from "#lib/types";
@@ -102,6 +103,34 @@
 			return;
 		}
 		const patch = which === "start" ? { start: value } : { end: value };
+		await guard(() => session.updateSettings({ quietHours: patch }));
+	}
+
+	// Picker dates can be UTC-midnight in other pickers; format from local fields.
+	function quietDateFromPicker(detail: {
+		value: string;
+		date: Date | Date[] | null;
+	}): string {
+		if (detail.date instanceof Date) return formatIsoDate(detail.date);
+		if (Array.isArray(detail.date) && detail.date[0] instanceof Date)
+			return formatIsoDate(detail.date[0]);
+		return /^\d{4}-\d{2}-\d{2}/.test(detail.value)
+			? detail.value.slice(0, 10)
+			: "";
+	}
+
+	async function updateQuietDate(
+		which: "fromDate" | "toDate",
+		value: string,
+	): Promise<void> {
+		const current = session.settings.quietHours;
+		const fromDate = which === "fromDate" ? value : current.fromDate;
+		const toDate = which === "toDate" ? value : current.toDate;
+		if (fromDate && toDate && fromDate > toDate) {
+			toast.error("From date must be on or before to date");
+			return;
+		}
+		const patch = which === "fromDate" ? { fromDate } : { toDate };
 		await guard(() => session.updateSettings({ quietHours: patch }));
 	}
 
@@ -271,28 +300,85 @@
 			<div class="space-y-3 px-3 py-3">
 				<p class="text-sm font-medium">From and to</p>
 				<div class="flex items-center gap-2">
-					<TextField
-						type="time"
-						variant="outlined"
-						density="compact"
-						label="Start"
-						class="w-[8.5rem]"
-						value={session.settings.quietHours.start}
-						onchange={(event) =>
-							updateQuietTime("start", event.detail.value)}
-					/>
+					<div class="w-[8.5rem] shrink-0">
+						<Timepicker
+							label="Start"
+							format="24h"
+							value={session.settings.quietHours.start}
+							onconfirm={(event) =>
+								updateQuietTime("start", event.detail.value)}
+						/>
+					</div>
 					<span class="text-muted-foreground text-xs">to</span>
-					<TextField
-						type="time"
-						variant="outlined"
-						density="compact"
-						label="End"
-						class="w-[8.5rem]"
-						value={session.settings.quietHours.end}
-						onchange={(event) =>
-							updateQuietTime("end", event.detail.value)}
-					/>
+					<div class="w-[8.5rem] shrink-0">
+						<Timepicker
+							label="End"
+							format="24h"
+							value={session.settings.quietHours.end}
+							onconfirm={(event) =>
+								updateQuietTime("end", event.detail.value)}
+						/>
+					</div>
 				</div>
+				<div class="flex items-start gap-2">
+					<div class="min-w-0 flex-1">
+						<Datepicker
+							label="From date"
+							variant="modal"
+							selectionMode="single"
+							class="w-full"
+							value={session.settings.quietHours.fromDate}
+							max={session.settings.quietHours.toDate}
+							onchange={(event) =>
+								updateQuietDate(
+									"fromDate",
+									quietDateFromPicker(event.detail),
+								)}
+						/>
+					</div>
+					<div class="min-w-0 flex-1">
+						<Datepicker
+							label="To date"
+							variant="modal"
+							selectionMode="single"
+							class="w-full"
+							value={session.settings.quietHours.toDate}
+							min={session.settings.quietHours.fromDate}
+							onchange={(event) =>
+								updateQuietDate(
+									"toDate",
+									quietDateFromPicker(event.detail),
+								)}
+						/>
+					</div>
+				</div>
+				<p class="text-muted-foreground text-xs">
+					Dates are optional. Leave a date blank for every day.
+				</p>
+				{#if session.settings.quietHours.fromDate || session.settings.quietHours.toDate}
+					<div class="flex gap-2">
+						{#if session.settings.quietHours.fromDate}
+							<Button
+								variant="text"
+								size="s"
+								ariaLabel="Clear from date"
+								onclick={() => updateQuietDate("fromDate", "")}
+							>
+								Clear from
+							</Button>
+						{/if}
+						{#if session.settings.quietHours.toDate}
+							<Button
+								variant="text"
+								size="s"
+								ariaLabel="Clear to date"
+								onclick={() => updateQuietDate("toDate", "")}
+							>
+								Clear to
+							</Button>
+						{/if}
+					</div>
+				{/if}
 			</div>
 		{/if}
 		<SettingsRow

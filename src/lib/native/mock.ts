@@ -49,7 +49,13 @@ const DEFAULT_SETTINGS: NotificationSettings = {
   mode: "instant",
   onlyAfterSeen: false,
   intervalMinutes: 30,
-  quietHours: { enabled: false, start: "22:00", end: "07:00" },
+  quietHours: {
+    enabled: false,
+    start: "22:00",
+    end: "07:00",
+    fromDate: "",
+    toDate: "",
+  },
 };
 
 function defaults(): MockState {

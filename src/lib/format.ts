@@ -37,6 +37,30 @@ export function formatExpiry(
   return `${Math.floor(delta / HOUR)}h left`;
 }
 
+/** Local yyyy-MM-dd from a Date's local fields (never UTC-shifted). */
+export function formatIsoDate(date: Date): string {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Local midnight ms for a yyyy-MM-dd string, or null when malformed/impossible. */
+export function parseIsoDayStart(
+  value: string | null | undefined,
+): number | null {
+  if (!value) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return null;
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const date = new Date(year, month - 1, day);
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  )
+    return null;
+  return date.getTime();
+}
+
 export function formatDateTime(timestamp: number): string {
   return new Intl.DateTimeFormat(undefined, {
     dateStyle: "medium",

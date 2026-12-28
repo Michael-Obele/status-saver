@@ -20,7 +20,10 @@ data class PendingEntry(val firstSeenAt: Long)
 data class QuietHours(
     val enabled: Boolean = false,
     val start: String = "22:00",
-    val end: String = "07:00"
+    val end: String = "07:00",
+    /** Local yyyy-MM-dd; "" means unbounded. Defaults last so positional constructions keep compiling. */
+    val fromDate: String = "",
+    val toDate: String = ""
 )
 
 data class NotificationSettings(
@@ -226,6 +229,8 @@ class StateStore(context: Context) {
                         put("enabled", state.settings.notifications.quietHours.enabled)
                         put("start", state.settings.notifications.quietHours.start)
                         put("end", state.settings.notifications.quietHours.end)
+                        put("fromDate", state.settings.notifications.quietHours.fromDate)
+                        put("toDate", state.settings.notifications.quietHours.toDate)
                     })
                 })
                 state.settings.saveFolder?.let { folder ->
@@ -275,7 +280,9 @@ class StateStore(context: Context) {
                         quietHours = QuietHours(
                             enabled = quiet.optBoolean("enabled", false),
                             start = quiet.optString("start", "22:00"),
-                            end = quiet.optString("end", "07:00")
+                            end = quiet.optString("end", "07:00"),
+                            fromDate = quiet.optString("fromDate", ""),
+                            toDate = quiet.optString("toDate", "")
                         )
                     ),
                     saveFolder = settings.optJSONObject("saveFolder")?.let { folder ->

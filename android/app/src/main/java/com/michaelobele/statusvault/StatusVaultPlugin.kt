@@ -608,7 +608,9 @@ class StatusVaultPlugin : Plugin() {
             quietHours = QuietHours(
                 enabled = quiet?.optBoolean("enabled", current.quietHours.enabled) ?: current.quietHours.enabled,
                 start = quiet?.optString("start", current.quietHours.start) ?: current.quietHours.start,
-                end = quiet?.optString("end", current.quietHours.end) ?: current.quietHours.end
+                end = quiet?.optString("end", current.quietHours.end) ?: current.quietHours.end,
+                fromDate = quiet?.optString("fromDate", current.quietHours.fromDate) ?: current.quietHours.fromDate,
+                toDate = quiet?.optString("toDate", current.quietHours.toDate) ?: current.quietHours.toDate
             )
         )
         store.setNotificationSettings(next)

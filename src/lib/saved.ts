@@ -1,3 +1,4 @@
+import { parseIsoDayStart } from "#lib/format";
 import type { FilterKind, SavedItem } from "#lib/types";
 
 /**
@@ -7,6 +8,33 @@ import type { FilterKind, SavedItem } from "#lib/types";
 
 export type SavedSort = "newest" | "oldest" | "largest" | "smallest" | "name";
 export type SavedView = "grid" | "list";
+
+/** Inclusive local-date bounds (yyyy-MM-dd); null means unbounded on that side. */
+export interface SavedDateRange {
+  from: string | null;
+  to: string | null;
+}
+
+export function isSavedDateRange(value: unknown): value is SavedDateRange {
+  if (!value || typeof value !== "object") return false;
+  const { from, to } = value as SavedDateRange;
+  const ok = (bound: unknown) =>
+    bound === null || (typeof bound === "string" && parseIsoDayStart(bound) !== null);
+  return ok(from) && ok(to);
+}
+
+/** Drops invalid bounds and swaps an inverted pair so callers never filter to nothing by accident. */
+export function normalizeSavedDateRange(
+  range: SavedDateRange | null | undefined,
+): SavedDateRange {
+  const fromMs = parseIsoDayStart(range?.from);
+  const toMs = parseIsoDayStart(range?.to);
+  const from = fromMs === null ? null : range!.from;
+  const to = toMs === null ? null : range!.to;
+  if (fromMs !== null && toMs !== null && fromMs > toMs)
+    return { from: to, to: from };
+  return { from, to };
+}
 
 export interface SavedCounts {
   all: number;
@@ -122,11 +150,28 @@ export function filterAndSortSaved(
   items: SavedItem[],
   filter: FilterKind,
   sort: SavedSort,
+  range?: SavedDateRange | null,
 ): SavedItem[] {
-  const next = items.slice();
-  const filtered =
-    filter === "all" ? next : next.filter((item) => item.kind === filter);
-  return filtered.sort((a, b) => compareSaved(a, b, sort));
+  const { from, to } = normalizeSavedDateRange(range);
+  const fromMs = parseIsoDayStart(from);
+  const toMs = parseIsoDayStart(to);
+  // Exclusive end: local midnight at the start of the day after `to`.
+  let endExclusive: number | null = null;
+  if (toMs !== null) {
+    const end = new Date(toMs);
+    end.setDate(end.getDate() + 1);
+    endExclusive = end.getTime();
+  }
+  const inRange = (item: SavedItem) =>
+    (fromMs === null || item.savedAt >= fromMs) &&
+    (endExclusive === null || item.savedAt < endExclusive);
+  const next = items
+    .slice()
+    .filter(
+      (item) =>
+        (filter === "all" || item.kind === filter) && inRange(item),
+    );
+  return next.sort((a, b) => compareSaved(a, b, sort));
 }
 
 function startOfDay(now: number): number {

@@ -6,6 +6,7 @@
 	import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
 	import {
 		Button,
+		Datepicker,
 		IconButton,
 		Menu,
 		MenuItem,
@@ -22,7 +23,12 @@
 	import Skeleton from "#lib/components/app/Skeleton.svelte";
 	import BottomNav from "#lib/components/layout/BottomNav.svelte";
 	import ScreenHeader from "#lib/components/layout/ScreenHeader.svelte";
-	import { formatBytes, formatCount } from "#lib/format";
+	import {
+		formatBytes,
+		formatCount,
+		formatIsoDate,
+		parseIsoDayStart,
+	} from "#lib/format";
 	import { icon } from "#lib/icons";
 	import { toAppError } from "#lib/native/errors";
 	import {
@@ -32,10 +38,13 @@
 		groupSavedByDate,
 		isDateSort,
 		isSavedColumns,
+		isSavedDateRange,
 		isSavedSort,
+		normalizeSavedDateRange,
 		savedCounts,
 		savedTotals,
 		type SavedColumns,
+		type SavedDateRange,
 		type SavedSort,
 		type SavedView,
 	} from "#lib/saved";
@@ -47,6 +56,7 @@
 	const library = getLibrary();
 
 	const SORT_KEY = "status-saver:saved-sort";
+	const DATE_RANGE_KEY = "status-saver:saved-date-range";
 	const VIEW_KEY = "status-saver:saved-view";
 	const COLUMNS_KEY = "status-saver:saved-columns";
 
@@ -60,6 +70,7 @@
 	let loading = $state(true);
 	let error = $state<AppError | null>(null);
 	let filter = $state<FilterKind>("all");
+	let dateRange = $state.raw<SavedDateRange>({ from: null, to: null });
 	let sort = $state<SavedSort>("newest");
 	let view = $state<SavedView>("grid");
 	let columns = $state<SavedColumns>(3);
@@ -78,7 +89,29 @@
 	const otherCount = $derived(
 		items.length - counts.image - counts.video - counts.audio,
 	);
-	const filtered = $derived(filterAndSortSaved(items, filter, sort));
+	const filtered = $derived(
+		filterAndSortSaved(items, filter, sort, dateRange),
+	);
+	const dateRangeActive = $derived(
+		dateRange.from !== null || dateRange.to !== null,
+	);
+	// The picker's range value encodes as "from/to" (see material datepicker utils).
+	const dateRangeValue = $derived(
+		dateRange.from && dateRange.to ? `${dateRange.from}/${dateRange.to}` : "",
+	);
+	const dateRangeLabel = $derived.by(() => {
+		const fmt = (iso: string) =>
+			new Intl.DateTimeFormat(undefined, {
+				day: "numeric",
+				month: "short",
+				year: "numeric",
+			}).format(new Date(parseIsoDayStart(iso) ?? iso));
+		if (dateRange.from && dateRange.to)
+			return `${fmt(dateRange.from)} – ${fmt(dateRange.to)}`;
+		if (dateRange.from) return `from ${fmt(dateRange.from)}`;
+		if (dateRange.to) return `until ${fmt(dateRange.to)}`;
+		return "";
+	});
 	// The chosen density applies at every width, so thumbnails really resize.
 	const gridClass = $derived(
 		columns === 2
@@ -125,6 +158,12 @@
 			if (storedView === "grid" || storedView === "list") view = storedView;
 			const storedColumns = Number(localStorage.getItem(COLUMNS_KEY));
 			if (isSavedColumns(storedColumns)) columns = storedColumns;
+			const storedRange = localStorage.getItem(DATE_RANGE_KEY);
+			if (storedRange) {
+				const parsed: unknown = JSON.parse(storedRange);
+				if (isSavedDateRange(parsed))
+					dateRange = normalizeSavedDateRange(parsed);
+			}
 		} catch {
 			// A disabled or private store just keeps the defaults.
 		}
@@ -156,6 +195,48 @@
 
 	function setFilter(value: FilterKind): void {
 		filter = value;
+	}
+
+	function setDateRange(next: SavedDateRange): void {
+		dateRange = normalizeSavedDateRange(next);
+		try {
+			if (dateRange.from || dateRange.to)
+				localStorage.setItem(DATE_RANGE_KEY, JSON.stringify(dateRange));
+			else localStorage.removeItem(DATE_RANGE_KEY);
+		} catch {
+			// Persisting the range is a nicety, not a requirement.
+		}
+	}
+
+	function clearDateRange(): void {
+		setDateRange({ from: null, to: null });
+	}
+
+	// Only a complete pair applies; an incomplete selection must not filter yet.
+	function onDateRangeChange(event: {
+		detail: { value: string; date: Date | Date[] | null };
+	}): void {
+		const { date, value } = event.detail;
+		if (
+			Array.isArray(date) &&
+			date[0] instanceof Date &&
+			date[1] instanceof Date
+		) {
+			setDateRange({
+				from: formatIsoDate(date[0]),
+				to: formatIsoDate(date[1]),
+			});
+			return;
+		}
+		const [from, to] = value.split("/");
+		if (
+			parseIsoDayStart(from) !== null &&
+			parseIsoDayStart(to) !== null
+		) {
+			setDateRange({ from, to });
+			return;
+		}
+		if (!value) clearDateRange();
 	}
 
 	function setSort(value: SavedSort): void {
@@ -373,14 +454,44 @@
 		<FilterChips value={filter} {counts} onchange={setFilter} />
 
 		<div class="flex items-center gap-2">
+			<div class="min-w-0 flex-1">
+				<Datepicker
+					label="Saved between"
+					variant="modal"
+					selectionMode="range"
+					class="w-full"
+					value={dateRangeValue}
+					onchange={onDateRangeChange}
+				/>
+			</div>
+			{#if dateRangeActive}
+				<Button
+					variant="text"
+					size="s"
+					class="shrink-0"
+					ariaLabel="Clear date range"
+					onclick={clearDateRange}
+				>
+					Clear
+				</Button>
+			{/if}
+		</div>
+
+		<div class="flex items-center gap-2">
 			<p
-				class="text-muted-foreground min-w-0 flex-1 truncate text-xs"
+				class={[
+					"text-muted-foreground min-w-0 flex-1 text-xs",
+					dateRangeActive ? "" : "truncate",
+				]}
 				aria-live="polite"
 			>
 				{#if filter === "all"}
 					{formatCount(filtered.length, "file")}
 				{:else}
 					{filtered.length} of {items.length} files
+				{/if}
+				{#if dateRangeActive}
+					<span> · {dateRangeLabel}</span>
 				{/if}
 			</p>
 			<div class="flex shrink-0 items-center gap-1">
@@ -480,6 +591,16 @@
 		>
 			<Button variant="filled" onclick={() => goto("/statuses")}>
 				Browse statuses
+			</Button>
+		</EmptyState>
+	{:else if filtered.length === 0 && dateRangeActive}
+		<EmptyState
+			Icon={BookmarkIcon}
+			title="Nothing in this date range"
+			body="No files were saved between {dateRangeLabel}. Try another range or show everything."
+		>
+			<Button variant="outlined" onclick={clearDateRange}>
+				Show all dates
 			</Button>
 		</EmptyState>
 	{:else if filtered.length === 0}

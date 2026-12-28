@@ -47,6 +47,10 @@ export interface QuietHours {
   enabled: boolean;
   start: string;
   end: string;
+  /** Local ISO date (yyyy-MM-dd); "" means no lower bound. */
+  fromDate: string;
+  /** Local ISO date (yyyy-MM-dd); "" means no upper bound. */
+  toDate: string;
 }
 
 export interface NotificationSettings {

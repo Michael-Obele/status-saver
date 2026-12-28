@@ -149,6 +149,55 @@ describe("filterAndSortSaved", () => {
     expect(result).not.toBe(sorting);
     expect(names(sorting)).toEqual(before);
   });
+
+  const dated = [
+    item({ name: "before.jpg", savedAt: new Date(2026, 0, 1, 23, 59).getTime() }),
+    item({ name: "first.jpg", savedAt: new Date(2026, 0, 2, 0, 0).getTime() }),
+    item({ name: "mid.jpg", kind: "video", savedAt: new Date(2026, 0, 3, 12, 0).getTime() }),
+    item({ name: "last.jpg", savedAt: new Date(2026, 0, 4, 23, 59).getTime() }),
+    item({ name: "after.jpg", savedAt: new Date(2026, 0, 5, 0, 0).getTime() }),
+  ];
+  const janRange = { from: "2026-01-02", to: "2026-01-04" };
+
+  it("filters by inclusive date range at day boundaries", () => {
+    expect(names(filterAndSortSaved(dated, "all", "oldest", janRange))).toEqual([
+      "first.jpg",
+      "mid.jpg",
+      "last.jpg",
+    ]);
+  });
+
+  it("treats null and invalid bounds as unbounded", () => {
+    expect(filterAndSortSaved(dated, "all", "newest", { from: null, to: null })).toHaveLength(5);
+    expect(filterAndSortSaved(dated, "all", "newest")).toHaveLength(5);
+    expect(
+      names(filterAndSortSaved(dated, "all", "oldest", { from: "nope", to: "2026-01-02" })),
+    ).toEqual(["before.jpg", "first.jpg"]);
+    expect(
+      names(filterAndSortSaved(dated, "all", "oldest", { from: "2026-01-04", to: null })),
+    ).toEqual(["last.jpg", "after.jpg"]);
+  });
+
+  it("normalizes an inverted range", () => {
+    expect(
+      names(
+        filterAndSortSaved(dated, "all", "oldest", {
+          from: "2026-01-04",
+          to: "2026-01-02",
+        }),
+      ),
+    ).toEqual(["first.jpg", "mid.jpg", "last.jpg"]);
+  });
+
+  it("combines the date range with the kind filter and sort", () => {
+    expect(names(filterAndSortSaved(dated, "video", "newest", janRange))).toEqual([
+      "mid.jpg",
+    ]);
+    expect(names(filterAndSortSaved(dated, "image", "newest", janRange))).toEqual([
+      "last.jpg",
+      "first.jpg",
+    ]);
+  });
 });
 
 describe("groupSavedByDate", () => {

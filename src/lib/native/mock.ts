@@ -53,8 +53,6 @@ const DEFAULT_SETTINGS: NotificationSettings = {
     enabled: false,
     start: "22:00",
     end: "07:00",
-    fromDate: "",
-    toDate: "",
   },
 };
 
@@ -141,6 +139,15 @@ function makeItems(folder: FolderGrant, now: number): StatusItem[] {
       modifiedAt,
       expiresAt: modifiedAt + 24 * HOUR,
       thumbUrl: thumbSvg(kind, index),
+      durationMs:
+        kind === "video"
+          ? 12_000 + index * 3_000
+          : kind === "audio"
+            ? 9_000 + index * 1_000
+            : null,
+      width: kind === "audio" || kind === "other" ? null : kind === "video" ? 720 : 1080,
+      height: kind === "audio" || kind === "other" ? null : kind === "video" ? 1280 : 1080,
+      postedAt: modifiedAt,
     };
   });
 }
@@ -350,6 +357,23 @@ export class MockStatusVault implements StatusVaultPlugin {
 
   async prefetchThumbnails(): Promise<void> {
     // Nothing to warm: thumbnails are already inline.
+  }
+
+  async buildThumbnailCache(): Promise<{
+    built: number;
+    total: number;
+    bytes: number;
+  }> {
+    const items = this.allItems();
+    const withThumbs = items.filter((item) => item.thumbUrl);
+    return {
+      built: withThumbs.length,
+      total: items.length,
+      bytes: withThumbs.reduce(
+        (sum, item) => sum + (item.thumbUrl?.length ?? 0),
+        0,
+      ),
+    };
   }
 
   async preparePreview(options: {

@@ -25,6 +25,13 @@ export function clearViewerFromStatuses(): void {
 export function noteViewerKey(key: string): void {
     if (viewerEntryKey === null) viewerEntryKey = key;
     viewerLastKey = key;
+    // A pager's destroy-flush can report the stopped slide after back was
+    // pressed; keep the pending restore target in step while closing.
+    if (closing) pendingScrollKey = key !== viewerEntryKey ? key : null;
+}
+
+export function isViewerClosing(): boolean {
+    return closing;
 }
 
 export function consumePendingScrollKey(): string | null {

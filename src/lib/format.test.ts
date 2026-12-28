@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { formatBytes, formatCount, formatExpiry } from "./format";
+import {
+  formatBytes,
+  formatCount,
+  formatDuration,
+  formatExpiry,
+} from "./format";
 
 describe("formatBytes", () => {
   it("handles zero and small values", () => {
@@ -24,6 +29,15 @@ describe("formatExpiry", () => {
   });
   it("reports expiry in the past", () => {
     expect(formatExpiry(now - 1, now)).toBe("Expired");
+  });
+});
+
+describe("formatDuration", () => {
+  it("formats milliseconds as m:ss", () => {
+    expect(formatDuration(0)).toBe("0:00");
+    expect(formatDuration(7_000)).toBe("0:07");
+    expect(formatDuration(90_000)).toBe("1:30");
+    expect(formatDuration(3_661_000)).toBe("61:01");
   });
 });
 

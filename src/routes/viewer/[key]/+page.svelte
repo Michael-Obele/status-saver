@@ -11,16 +11,23 @@
 		LoadingIndicator,
 		Menu,
 		MenuItem,
+		Tooltip,
 	} from "material/svelte";
 	import VideoPlayer from "#lib/components/app/VideoPlayer.svelte";
 	import ZoomableImage from "#lib/components/app/ZoomableImage.svelte";
 	import MediaPager from "#lib/components/app/MediaPager.svelte";
 	import AppSheet from "#lib/components/app/AppSheet.svelte";
-	import { formatBytes, formatDateTime, formatExpiry } from "#lib/format";
+	import {
+		formatBytes,
+		formatDateTime,
+		formatDuration,
+		formatExpiry,
+	} from "#lib/format";
 	import { icon } from "#lib/icons";
 	import {
 		backToStatuses,
 		clearViewerFromStatuses,
+		isViewerClosing,
 		noteViewerKey,
 	} from "#lib/navigation";
 	import { kindArticle, kindLabel } from "#lib/media";
@@ -201,11 +208,13 @@
 >
 	<header class="inset-top-header flex items-center gap-1 px-2 pb-1">
 		<IconButton
+			id="viewer-back"
 			class="tap-48 shrink-0"
 			icon={icon("arrow-left")}
 			ariaLabel="Back to statuses"
 			onclick={() => backToStatuses()}
 		/>
+		<Tooltip for="viewer-back" text="Back to statuses" position="bottom" />
 		<p class="flex-1 text-sm font-medium tabular-nums" aria-live="polite">
 			{#if item && routeIndex >= 0}
 				{routeIndex + 1} of {total}
@@ -253,7 +262,15 @@
 				index={activeIndex}
 				ariaLabel="Status media"
 				class="min-h-0 flex-1"
-				onindexchange={(next) => goToSlide(next)}
+				onindexchange={(next) => {
+					// Note synchronously: a pager flush after back was pressed must
+					// still land the grid restore on the slide the user stopped on.
+					// But never navigate while closing — a teardown flush would
+					// hijack the in-flight history.back() with a replace goto.
+					const slide = slides[next];
+					if (slide) noteViewerKey(slide.key);
+					if (!isViewerClosing()) goToSlide(next);
+				}}
 			>
 				{#snippet children(i)}
 					{@const slide = slides[i]}
@@ -431,6 +448,22 @@
 					<dt class="text-muted-foreground">Added</dt>
 					<dd>{formatDateTime(item.modifiedAt)}</dd>
 				</div>
+				<div class="flex items-center justify-between gap-4 py-3">
+					<dt class="text-muted-foreground">Posted</dt>
+					<dd>{formatDateTime(item.postedAt ?? item.modifiedAt)}</dd>
+				</div>
+				{#if item.durationMs != null}
+					<div class="flex items-center justify-between gap-4 py-3">
+						<dt class="text-muted-foreground">Duration</dt>
+						<dd class="tabular-nums">{formatDuration(item.durationMs)}</dd>
+					</div>
+				{/if}
+				{#if item.width != null && item.height != null}
+					<div class="flex items-center justify-between gap-4 py-3">
+						<dt class="text-muted-foreground">Resolution</dt>
+						<dd class="tabular-nums">{item.width}×{item.height}</dd>
+					</div>
+				{/if}
 				<div class="flex items-center justify-between gap-4 py-3">
 					<dt class="text-muted-foreground">Expires</dt>
 					<dd>{formatExpiry(item.expiresAt) ?? "Unknown"}</dd>

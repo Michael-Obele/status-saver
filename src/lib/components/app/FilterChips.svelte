@@ -26,11 +26,16 @@
 	}
 </script>
 
-<div class="-mx-1">
+<!-- Single-line strip: Chips' scrollable mode never wraps (internal
+     overflow-x-auto); the wrapper mask fades the right edge as a scroll hint. -->
+<div
+	class="-mx-1 [mask-image:linear-gradient(to_right,black_calc(100%_-_24px),transparent)]"
+>
 	<Chips
 		{value}
 		selection="single"
 		selectionRequired
+		scrollable
 		ariaLabel="Filter statuses"
 		class="w-full"
 		onchange={(event) => {

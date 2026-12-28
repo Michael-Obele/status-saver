@@ -24,6 +24,14 @@ export function formatAge(timestamp: number, now = Date.now()): string {
   return `${Math.floor(delta / DAY)}d ago`;
 }
 
+/** Milliseconds as m:ss (minutes are total, not wrapped at 60). */
+export function formatDuration(ms: number): string {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
 /** "6h left", "12m left", or null when there is no expiry to show. */
 export function formatExpiry(
   expiresAt: number | null,

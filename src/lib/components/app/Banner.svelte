@@ -1,7 +1,7 @@
 <script lang="ts">
 	import InfoIcon from "@lucide/svelte/icons/info";
 	import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
-	import { Button, IconButton } from "material/svelte";
+	import { Button, IconButton, Tooltip } from "material/svelte";
 	import { icon } from "#lib/icons";
 
 	interface Props {
@@ -52,10 +52,12 @@
 	{/if}
 	{#if dismissible}
 		<IconButton
+			id="banner-dismiss"
 			class="tap-48 shrink-0"
 			icon={icon("x")}
 			ariaLabel="Dismiss"
 			onclick={() => ondismiss?.()}
 		/>
+		<Tooltip for="banner-dismiss" text="Dismiss" position="bottom" />
 	{/if}
 </div>

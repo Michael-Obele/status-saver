@@ -77,6 +77,20 @@ describe("seedDemo", () => {
   });
 });
 
+describe("new keys", () => {
+  it("starts unseen after seeding and drops only individually marked keys", async () => {
+    mock.seedDemo({ savedCount: 0, statuses: true });
+    const items = await allStatuses(mock);
+    expect(await mock.getNewKeys()).toHaveLength(items.length);
+    expect(await mock.getNewCount()).toBe(items.length);
+
+    await mock.markSeen({ keys: [items[0].key] });
+    const unseen = await mock.getNewKeys();
+    expect(unseen).not.toContain(items[0].key);
+    expect(unseen).toHaveLength(items.length - 1);
+  });
+});
+
 describe("reset", () => {
   it("clears folders, statuses and saved", async () => {
     mock.seedDemo();

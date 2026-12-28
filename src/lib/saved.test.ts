@@ -198,6 +198,43 @@ describe("filterAndSortSaved", () => {
       "first.jpg",
     ]);
   });
+
+  it("filters by case-insensitive filename substring, trimmed", () => {
+    const named = [
+      item({ name: "Holiday Photo.JPG", savedAt: 300 }),
+      item({ name: "holiday-clip.mp4", kind: "video", savedAt: 200 }),
+      item({ name: "other.jpg", savedAt: 100 }),
+    ];
+    expect(names(filterAndSortSaved(named, "all", "newest", null, "HOLIDAY"))).toEqual([
+      "Holiday Photo.JPG",
+      "holiday-clip.mp4",
+    ]);
+    expect(names(filterAndSortSaved(named, "all", "newest", null, " photo "))).toEqual([
+      "Holiday Photo.JPG",
+    ]);
+    expect(filterAndSortSaved(named, "all", "newest", null, "")).toHaveLength(3);
+    expect(filterAndSortSaved(named, "all", "newest", null, "   ")).toHaveLength(3);
+    expect(filterAndSortSaved(named, "all", "newest", null, "missing")).toEqual([]);
+  });
+
+  it("composes the query with kind, date range and sort", () => {
+    const named = [
+      item({ name: "cat-1.jpg", savedAt: new Date(2026, 0, 3).getTime() }),
+      item({ name: "cat-2.jpg", savedAt: new Date(2026, 0, 2).getTime() }),
+      item({ name: "cat-3.mp4", kind: "video", savedAt: new Date(2026, 0, 4).getTime() }),
+      item({ name: "dog.jpg", savedAt: new Date(2026, 0, 5).getTime() }),
+    ];
+    const range = { from: "2026-01-02", to: "2026-01-03" };
+    expect(names(filterAndSortSaved(named, "image", "oldest", range, "CAT"))).toEqual([
+      "cat-2.jpg",
+      "cat-1.jpg",
+    ]);
+    expect(names(filterAndSortSaved(named, "all", "name", null, "cat"))).toEqual([
+      "cat-1.jpg",
+      "cat-2.jpg",
+      "cat-3.mp4",
+    ]);
+  });
 });
 
 describe("groupSavedByDate", () => {

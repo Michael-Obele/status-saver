@@ -69,9 +69,49 @@
 		return kind === "image" || kind === "video" || kind === "audio";
 	}
 
+	// Resume where the user stopped, not where they entered: reopening the
+	// same start item restores the last slide of the previous session, while
+	// a fresh tap on a different item starts at that item.
+	let wasOpen = false;
+	let sessionStartUri: string | null = null;
+	let stoppedUri: string | null = null;
+	let stoppedIndex = 0;
+	let stoppedCount = 0;
+
 	$effect(() => {
-		if (open) current = startIndex;
+		const item = slides[safeCurrent];
+		if (item) {
+			stoppedUri = item.uri;
+			stoppedIndex = safeCurrent;
+			stoppedCount = slides.length;
+		}
 	});
+
+	$effect(() => {
+		const isOpen = open;
+		if (isOpen && !wasOpen) {
+			current =
+				sessionStartUri !== null && startUri === sessionStartUri
+					? resumeIndex()
+					: startIndex;
+			sessionStartUri = startUri;
+		}
+		wasOpen = isOpen;
+	});
+
+	function resumeIndex(): number {
+		const index = stoppedUri
+			? slides.findIndex((slide) => slide.uri === stoppedUri)
+			: -1;
+		if (index >= 0) return index;
+		if (slides.length === stoppedCount) {
+			return Math.min(
+				Math.max(stoppedIndex, 0),
+				Math.max(0, slides.length - 1),
+			);
+		}
+		return startIndex;
+	}
 
 	// One preview token per opening/slide. A token that arrives after the
 	// sheet closed or the slide changed is released at once, and cleanup

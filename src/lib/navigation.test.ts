@@ -4,6 +4,7 @@ import {
     backToStatuses,
     clearViewerFromStatuses,
     consumePendingScrollKey,
+    isViewerClosing,
     markViewerFromStatuses,
     noteViewerKey,
 } from "./navigation";
@@ -69,6 +70,36 @@ describe("backToStatuses", () => {
         backToStatuses();
         expect(consumePendingScrollKey()).toBe("b");
         expect(consumePendingScrollKey()).toBeNull();
+    });
+
+    it("a key noted after back was pressed (pager flush) updates the pending key", () => {
+        markViewerFromStatuses();
+        noteViewerKey("a");
+        backToStatuses();
+        expect(consumePendingScrollKey()).toBeNull();
+
+        markViewerFromStatuses();
+        noteViewerKey("a");
+        backToStatuses();
+        noteViewerKey("b");
+        expect(consumePendingScrollKey()).toBe("b");
+
+        markViewerFromStatuses();
+        noteViewerKey("a");
+        noteViewerKey("b");
+        backToStatuses();
+        noteViewerKey("a");
+        expect(consumePendingScrollKey()).toBeNull();
+    });
+
+    it("closing-flush: key noted while closing becomes the pending key", () => {
+        markViewerFromStatuses();
+        expect(isViewerClosing()).toBe(false);
+        noteViewerKey("a");
+        backToStatuses();
+        expect(isViewerClosing()).toBe(true);
+        noteViewerKey("b");
+        expect(consumePendingScrollKey()).toBe("b");
     });
 
     it("clearViewerFromStatuses does not clear the pending scroll key", () => {

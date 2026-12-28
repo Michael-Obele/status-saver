@@ -28,6 +28,11 @@ export interface StatusItem {
   modifiedAt: number;
   expiresAt: number | null;
   thumbUrl: string | null;
+  /** Best-effort metadata read from the file header at list time; null when unavailable. */
+  durationMs?: number | null;
+  width?: number | null;
+  height?: number | null;
+  postedAt?: number | null;
 }
 
 export interface SaveProgress {
@@ -47,10 +52,6 @@ export interface QuietHours {
   enabled: boolean;
   start: string;
   end: string;
-  /** Local ISO date (yyyy-MM-dd); "" means no lower bound. */
-  fromDate: string;
-  /** Local ISO date (yyyy-MM-dd); "" means no upper bound. */
-  toDate: string;
 }
 
 export interface NotificationSettings {
@@ -113,6 +114,7 @@ export interface StatusVaultPlugin {
     size?: number;
   }): Promise<{ url: string; cached: boolean }>;
   prefetchThumbnails(options: { keys: string[] }): Promise<void>;
+  buildThumbnailCache(): Promise<{ built: number; total: number; bytes: number }>;
   preparePreview(options: {
     key: string;
   }): Promise<{ url: string; token: string }>;

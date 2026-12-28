@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onDestroy, untrack } from "svelte";
-    import { Badge, IconButton, Menu, MenuItem, Slider } from "material/svelte";
+    import { Badge, IconButton, Menu, MenuItem, Slider, Tooltip } from "material/svelte";
     import { icon } from "#lib/icons";
 
     interface Props {
@@ -275,12 +275,14 @@
             {#if !started}
                 <div class="absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
                     <IconButton
+                        id="video-play-center"
                         variant="filled"
                         size="m"
                         icon={icon("play")}
                         ariaLabel="Play video"
                         onclick={togglePlay}
                     />
+                    <Tooltip for="video-play-center" text="Play video" position="bottom" />
                 </div>
                 {#if duration > 0 && !scrubbing}
                     <Badge
@@ -362,30 +364,46 @@
 
         <div class="flex items-center gap-1">
             <IconButton
+                id="video-play-toggle"
                 class="tap-48 shrink-0"
                 icon={icon(playing ? "pause" : "play")}
                 ariaLabel={playing ? "Pause video" : "Play video"}
                 onclick={togglePlay}
             />
+            <Tooltip
+                for="video-play-toggle"
+                text={playing ? "Pause video" : "Play video"}
+                position="top"
+            />
             <IconButton
+                id="video-seek-back"
                 class="tap-48 shrink-0"
                 icon={icon("rotate-ccw")}
                 ariaLabel="Back 5 seconds"
                 disabled={duration <= 0}
                 onclick={() => seekBy(-5)}
             />
+            <Tooltip for="video-seek-back" text="Back 5 seconds" position="top" />
             <IconButton
+                id="video-seek-forward"
                 class="tap-48 shrink-0"
                 icon={icon("rotate-cw")}
                 ariaLabel="Forward 5 seconds"
                 disabled={duration <= 0}
                 onclick={() => seekBy(5)}
             />
+            <Tooltip for="video-seek-forward" text="Forward 5 seconds" position="top" />
             <IconButton
+                id="video-mute-toggle"
                 class="tap-48 shrink-0"
                 icon={icon(muted ? "volume-x" : "volume-2")}
                 ariaLabel={muted ? "Unmute" : "Mute"}
                 onclick={toggleMute}
+            />
+            <Tooltip
+                for="video-mute-toggle"
+                text={muted ? "Unmute" : "Mute"}
+                position="top"
             />
             <span class="flex-1"></span>
             <button
@@ -416,11 +434,13 @@
                 {/each}
             </Menu>
             <IconButton
+                id="video-fullscreen-toggle"
                 class="tap-48 shrink-0"
                 icon={icon(isFullscreen ? "minimize" : "maximize")}
                 ariaLabel="Toggle fullscreen"
                 onclick={() => void toggleFullscreen()}
             />
+            <Tooltip for="video-fullscreen-toggle" text="Toggle fullscreen" position="top" />
         </div>
     </div>
 </div>

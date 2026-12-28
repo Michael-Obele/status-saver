@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, IconButton, Progress } from "material/svelte";
+	import { Button, IconButton, Progress, Tooltip } from "material/svelte";
 	import { formatBytes, formatCount } from "#lib/format";
 	import { icon } from "#lib/icons";
 	import type { SaveProgress } from "#lib/types";
@@ -55,10 +55,16 @@
 				</p>
 			</div>
 			<IconButton
+				id="selection-bar-cancel"
 				class="tap-48 shrink-0"
 				icon={icon("x")}
 				ariaLabel={saving ? "Stop saving" : "Cancel selection"}
 				onclick={saving ? () => onstop?.() : oncancel}
+			/>
+			<Tooltip
+				for="selection-bar-cancel"
+				text={saving ? "Stop saving" : "Cancel selection"}
+				position="top"
 			/>
 			<Button
 				variant="outlined"

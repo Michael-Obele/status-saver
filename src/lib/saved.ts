@@ -151,7 +151,9 @@ export function filterAndSortSaved(
   filter: FilterKind,
   sort: SavedSort,
   range?: SavedDateRange | null,
+  query = "",
 ): SavedItem[] {
+  const needle = query.trim().toLowerCase();
   const { from, to } = normalizeSavedDateRange(range);
   const fromMs = parseIsoDayStart(from);
   const toMs = parseIsoDayStart(to);
@@ -169,7 +171,9 @@ export function filterAndSortSaved(
     .slice()
     .filter(
       (item) =>
-        (filter === "all" || item.kind === filter) && inRange(item),
+        (filter === "all" || item.kind === filter) &&
+        inRange(item) &&
+        (needle === "" || item.name.toLowerCase().includes(needle)),
     );
   return next.sort((a, b) => compareSaved(a, b, sort));
 }

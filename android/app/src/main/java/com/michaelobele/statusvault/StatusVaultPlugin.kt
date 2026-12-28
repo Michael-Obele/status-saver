@@ -31,6 +31,8 @@ import com.michaelobele.statusvault.gallery.SaveLocations
 import com.michaelobele.statusvault.gallery.ShareService
 import com.michaelobele.statusvault.media.LibraryIndex
 import com.michaelobele.statusvault.media.MediaRepository
+import com.michaelobele.statusvault.media.PosterMetadata
+import com.michaelobele.statusvault.media.PosterMetadataExtractor
 import com.michaelobele.statusvault.media.PreviewCache
 import com.michaelobele.statusvault.media.StatusItem
 import com.michaelobele.statusvault.media.StatusKind
@@ -81,6 +83,10 @@ class StatusVaultPlugin : Plugin() {
     private lateinit var sharing: ShareService
 
     private val index = LibraryIndex()
+    // Header metadata is immutable per key (the key hashes name+size+mtime),
+    // so list-time extraction happens once per item per process.
+    private val metadataLock = Any()
+    private val metadataCache = mutableMapOf<String, PosterMetadata>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val saveCancelled = AtomicBoolean(false)
     private var saveJob: Job? = null
@@ -244,13 +250,40 @@ class StatusVaultPlugin : Plugin() {
     fun prefetchThumbnails(call: PluginCall) {
         val keys = stringList(call, "keys")
         runCall(call) {
-            for (key in keys.take(MAX_PREFETCH)) {
+            for (key in keys) {
                 runCatching {
                     val item = itemFor(key)
                     thumbs.fileFor(item)
                 }
             }
             call.resolve()
+        }
+    }
+
+    /** Pre-generates thumbnails for every item in every granted folder. */
+    @PluginMethod
+    fun buildThumbnailCache(call: PluginCall) {
+        runCall(call) {
+            val items = store.snapshot().folders.flatMap { folder ->
+                runCatching { media.list(folder, saf) }.getOrDefault(emptyList())
+            }.distinctBy { it.key }
+            index.merge(items)
+            var built = 0
+            for (item in items) {
+                val wasCached = thumbs.isCached(item)
+                try {
+                    thumbs.fileFor(item)
+                } catch (_: Exception) {
+                    continue
+                }
+                if (!wasCached) built++
+            }
+            call.resolve(
+                JSObject()
+                    .put("built", built)
+                    .put("total", items.size)
+                    .put("bytes", thumbs.size())
+            )
         }
     }
 
@@ -608,9 +641,7 @@ class StatusVaultPlugin : Plugin() {
             quietHours = QuietHours(
                 enabled = quiet?.optBoolean("enabled", current.quietHours.enabled) ?: current.quietHours.enabled,
                 start = quiet?.optString("start", current.quietHours.start) ?: current.quietHours.start,
-                end = quiet?.optString("end", current.quietHours.end) ?: current.quietHours.end,
-                fromDate = quiet?.optString("fromDate", current.quietHours.fromDate) ?: current.quietHours.fromDate,
-                toDate = quiet?.optString("toDate", current.quietHours.toDate) ?: current.quietHours.toDate
+                end = quiet?.optString("end", current.quietHours.end) ?: current.quietHours.end
             )
         )
         store.setNotificationSettings(next)
@@ -796,19 +827,31 @@ class StatusVaultPlugin : Plugin() {
         null
     }
 
-    private fun StatusItem.toJs(): JSObject = JSObject()
-        .put("key", key)
-        .put("name", name)
-        .put("mime", mime)
-        .put("kind", kind.wire)
-        .put("flavor", flavor)
-        .put("size", size)
-        .put("modifiedAt", modifiedAt)
-        .put("expiresAt", expiresAt)
-        .put("thumbUrl", thumbs.cachedFile(this)?.let { cacheUrl(it) } ?: JSONObject.NULL)
+    private fun posterMeta(item: StatusItem): PosterMetadata = synchronized(metadataLock) {
+        metadataCache.getOrPut(item.key) {
+            PosterMetadataExtractor.extract(context, item) { uri -> saf.openStream(uri) }
+        }
+    }
+
+    private fun StatusItem.toJs(): JSObject {
+        val meta = posterMeta(this)
+        return JSObject()
+            .put("key", key)
+            .put("name", name)
+            .put("mime", mime)
+            .put("kind", kind.wire)
+            .put("flavor", flavor)
+            .put("size", size)
+            .put("modifiedAt", modifiedAt)
+            .put("expiresAt", expiresAt)
+            .put("thumbUrl", thumbs.cachedFile(this)?.let { cacheUrl(it) } ?: JSONObject.NULL)
+            .put("durationMs", meta.durationMs ?: JSONObject.NULL)
+            .put("width", meta.width ?: JSONObject.NULL)
+            .put("height", meta.height ?: JSONObject.NULL)
+            .put("postedAt", meta.postedAt ?: JSONObject.NULL)
+    }
 
     companion object {
-        private const val MAX_PREFETCH = 24
         private const val TAG = "StatusVault"
     }
 }

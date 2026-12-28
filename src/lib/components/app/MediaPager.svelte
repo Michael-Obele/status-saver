@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy, type Snippet } from "svelte";
+	import { pagerIndexFromScroll } from "#lib/pager";
 
 	interface Props {
 		count: number;
@@ -40,27 +41,44 @@
 		scrollToIndex(target);
 		const observer = new ResizeObserver(() => scrollToIndex(target));
 		observer.observe(scroller);
-		return () => observer.disconnect();
+		// scrollend settles at once where supported; the debounce stays as fallback.
+		const settle = () => reportIndex();
+		if ("onscrollend" in window) scroller.addEventListener("scrollend", settle);
+		return () => {
+			observer.disconnect();
+			scroller?.removeEventListener("scrollend", settle);
+		};
 	});
+
+	function reportIndex(): void {
+		if (!scroller) return;
+		const next = pagerIndexFromScroll(
+			scroller.scrollLeft,
+			scroller.clientWidth,
+			count,
+		);
+		// Null = unmeasurable (e.g. width 0 during teardown): never report slide 0.
+		if (next === null) return;
+		if (next !== lastReported) {
+			lastReported = next;
+			onindexchange(next);
+		}
+	}
 
 	function onscroll(): void {
 		clearTimeout(settleTimer);
-		settleTimer = setTimeout(() => {
-			if (!scroller) return;
-			const width = scroller.clientWidth;
-			if (width <= 0) return;
-			const next = Math.min(
-				Math.max(0, Math.round(scroller.scrollLeft / width)),
-				Math.max(0, count - 1),
-			);
-			if (next !== lastReported) {
-				lastReported = next;
-				onindexchange(next);
-			}
-		}, 80);
+		settleTimer = setTimeout(reportIndex, 80);
 	}
 
-	onDestroy(() => clearTimeout(settleTimer));
+	// Flush synchronously on destroy so a fast swipe-exit (<80ms) still reports
+	// the slide the user stopped on, instead of losing it with the timer.
+	onDestroy(() => {
+		clearTimeout(settleTimer);
+		// Only flush when still measurable; a detached/zero-width scroller at
+		// teardown (route leaving) must not invent slide 0.
+		if (!scroller || !scroller.isConnected || scroller.clientWidth <= 0) return;
+		reportIndex();
+	});
 </script>
 
 <div

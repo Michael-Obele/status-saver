@@ -27,8 +27,6 @@ export const DEFAULT_SETTINGS: NotificationSettings = {
     enabled: false,
     start: "22:00",
     end: "07:00",
-    fromDate: "",
-    toDate: "",
   },
 };
 
@@ -168,6 +166,11 @@ export class Session {
 
   async refreshNewCount(): Promise<void> {
     this.newCount = await this.bridge.getNewCount();
+  }
+
+  /** Display-filtered badge count (loaded + unexpired), set by library load. */
+  setNewCount(count: number): void {
+    this.newCount = count;
   }
 
   async markSeen(

@@ -7,7 +7,6 @@
 		Button,
 		ButtonGroup,
 		ButtonGroupItem,
-		Datepicker,
 		Select,
 		SelectOption,
 		Switch,
@@ -20,7 +19,8 @@
 	import AppSheet from "#lib/components/app/AppSheet.svelte";
 	import SettingsRow from "#lib/components/app/SettingsRow.svelte";
 	import SettingsSection from "#lib/components/app/SettingsSection.svelte";
-	import { formatBytes, formatIsoDate } from "#lib/format";
+	import { formatBytes } from "#lib/format";
+	import { thumbCache } from "#lib/thumbCache";
 	import { toAppError } from "#lib/native/errors";
 	import { getSession } from "#lib/state/session.svelte";
 	import type { FolderFlavor } from "#lib/types";
@@ -36,6 +36,11 @@
 	let licencesOpen = $state(false);
 	let instantExplainOpen = $state(false);
 	let busy = $state(false);
+	let buildingThumbs = $state(false);
+	// The timepicker has no closed-state field of its own (dialog only), so
+	// our visible field buttons drive it via the `open` attribute.
+	let quietStartOpen = $state(false);
+	let quietEndOpen = $state(false);
 
 	onMount(async () => {
 		await session.refresh();
@@ -106,34 +111,6 @@
 		await guard(() => session.updateSettings({ quietHours: patch }));
 	}
 
-	// Picker dates can be UTC-midnight in other pickers; format from local fields.
-	function quietDateFromPicker(detail: {
-		value: string;
-		date: Date | Date[] | null;
-	}): string {
-		if (detail.date instanceof Date) return formatIsoDate(detail.date);
-		if (Array.isArray(detail.date) && detail.date[0] instanceof Date)
-			return formatIsoDate(detail.date[0]);
-		return /^\d{4}-\d{2}-\d{2}/.test(detail.value)
-			? detail.value.slice(0, 10)
-			: "";
-	}
-
-	async function updateQuietDate(
-		which: "fromDate" | "toDate",
-		value: string,
-	): Promise<void> {
-		const current = session.settings.quietHours;
-		const fromDate = which === "fromDate" ? value : current.fromDate;
-		const toDate = which === "toDate" ? value : current.toDate;
-		if (fromDate && toDate && fromDate > toDate) {
-			toast.error("From date must be on or before to date");
-			return;
-		}
-		const patch = which === "fromDate" ? { fromDate } : { toDate };
-		await guard(() => session.updateSettings({ quietHours: patch }));
-	}
-
 	async function connectFolder(flavor: FolderFlavor): Promise<void> {
 		try {
 			await session.grantFolder(flavor);
@@ -177,6 +154,9 @@
 		busy = true;
 		try {
 			const { freedBytes } = await session.bridge.clearPreviewCache();
+			// Resolved TS URLs now point at deleted files; drop them so the
+			// next Thumb mount refetches (native regenerates on demand).
+			thumbCache.invalidateAll();
 			cacheBytes = (await session.bridge.getCacheInfo()).bytes;
 			toast.success(`Freed ${formatBytes(freedBytes)}`);
 		} catch (error) {
@@ -185,6 +165,23 @@
 		} finally {
 			busy = false;
 			clearCacheOpen = false;
+		}
+	}
+
+	async function buildThumbs(): Promise<void> {
+		if (buildingThumbs) return;
+		buildingThumbs = true;
+		try {
+			const { built } = await session.bridge.buildThumbnailCache();
+			cacheBytes = (await session.bridge.getCacheInfo()).bytes;
+			toast.success(
+				`Built ${built} thumbnail${built === 1 ? "" : "s"}`,
+			);
+		} catch (error) {
+			const appError = toAppError(error);
+			toast.error(appError.title, { description: appError.body });
+		} finally {
+			buildingThumbs = false;
 		}
 	}
 
@@ -300,85 +297,54 @@
 			<div class="space-y-3 px-3 py-3">
 				<p class="text-sm font-medium">From and to</p>
 				<div class="flex items-center gap-2">
-					<div class="w-[8.5rem] shrink-0">
-						<Timepicker
-							label="Start"
-							format="24h"
-							value={session.settings.quietHours.start}
-							onconfirm={(event) =>
-								updateQuietTime("start", event.detail.value)}
-						/>
-					</div>
-					<span class="text-muted-foreground text-xs">to</span>
-					<div class="w-[8.5rem] shrink-0">
-						<Timepicker
-							label="End"
-							format="24h"
-							value={session.settings.quietHours.end}
-							onconfirm={(event) =>
-								updateQuietTime("end", event.detail.value)}
-						/>
-					</div>
+					<button
+						type="button"
+						class="border-border bg-muted focus-visible:outline-primary flex min-h-12 min-w-0 flex-1 items-center rounded-md border px-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2"
+						aria-haspopup="dialog"
+						aria-label={`Quiet hours start, ${session.settings.quietHours.start}`}
+						onclick={() => (quietStartOpen = true)}
+					>
+						<span class="flex min-w-0 flex-col">
+							<span class="text-muted-foreground text-xs">Start</span>
+							<span class="text-sm font-medium tabular-nums">
+								{session.settings.quietHours.start}
+							</span>
+						</span>
+					</button>
+					<span class="text-muted-foreground shrink-0 text-xs">to</span>
+					<button
+						type="button"
+						class="border-border bg-muted focus-visible:outline-primary flex min-h-12 min-w-0 flex-1 items-center rounded-md border px-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2"
+						aria-haspopup="dialog"
+						aria-label={`Quiet hours end, ${session.settings.quietHours.end}`}
+						onclick={() => (quietEndOpen = true)}
+					>
+						<span class="flex min-w-0 flex-col">
+							<span class="text-muted-foreground text-xs">End</span>
+							<span class="text-sm font-medium tabular-nums">
+								{session.settings.quietHours.end}
+							</span>
+						</span>
+					</button>
 				</div>
-				<div class="flex items-start gap-2">
-					<div class="min-w-0 flex-1">
-						<Datepicker
-							label="From date"
-							variant="modal"
-							selectionMode="single"
-							class="w-full"
-							value={session.settings.quietHours.fromDate}
-							max={session.settings.quietHours.toDate}
-							onchange={(event) =>
-								updateQuietDate(
-									"fromDate",
-									quietDateFromPicker(event.detail),
-								)}
-						/>
-					</div>
-					<div class="min-w-0 flex-1">
-						<Datepicker
-							label="To date"
-							variant="modal"
-							selectionMode="single"
-							class="w-full"
-							value={session.settings.quietHours.toDate}
-							min={session.settings.quietHours.fromDate}
-							onchange={(event) =>
-								updateQuietDate(
-									"toDate",
-									quietDateFromPicker(event.detail),
-								)}
-						/>
-					</div>
-				</div>
-				<p class="text-muted-foreground text-xs">
-					Dates are optional. Leave a date blank for every day.
-				</p>
-				{#if session.settings.quietHours.fromDate || session.settings.quietHours.toDate}
-					<div class="flex gap-2">
-						{#if session.settings.quietHours.fromDate}
-							<Button
-								variant="text"
-								size="s"
-								ariaLabel="Clear from date"
-								onclick={() => updateQuietDate("fromDate", "")}
-							>
-								Clear from
-							</Button>
-						{/if}
-						{#if session.settings.quietHours.toDate}
-							<Button
-								variant="text"
-								size="s"
-								ariaLabel="Clear to date"
-								onclick={() => updateQuietDate("toDate", "")}
-							>
-								Clear to
-							</Button>
-						{/if}
-					</div>
-				{/if}
+				<Timepicker
+					label="Start"
+					format="24h"
+					open={quietStartOpen}
+					value={session.settings.quietHours.start}
+					onclose={() => (quietStartOpen = false)}
+					onconfirm={(event) =>
+						updateQuietTime("start", event.detail.value)}
+				/>
+				<Timepicker
+					label="End"
+					format="24h"
+					open={quietEndOpen}
+					value={session.settings.quietHours.end}
+					onclose={() => (quietEndOpen = false)}
+					onconfirm={(event) =>
+						updateQuietTime("end", event.detail.value)}
+				/>
 			</div>
 		{/if}
 		<SettingsRow
@@ -478,6 +444,19 @@
 				onclick={() => (clearCacheOpen = true)}
 			>
 				Clear
+			</Button>
+		</SettingsRow>
+		<SettingsRow
+			label="Build thumbnail cache"
+			description="Pre-generate previews so scrolling is instant"
+		>
+			<Button
+				variant="outlined"
+				size="s"
+				disabled={buildingThumbs || busy}
+				onclick={buildThumbs}
+			>
+				{buildingThumbs ? "Building…" : "Build"}
 			</Button>
 		</SettingsRow>
 		<SettingsRow

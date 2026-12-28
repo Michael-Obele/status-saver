@@ -95,7 +95,7 @@ class ThumbnailCache(
     private fun placeholder(size: Int): Bitmap {
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        canvas.drawColor(Color.parseColor("#4F46E5"))
+        canvas.drawColor(Color.parseColor("#128C4B"))
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             strokeWidth = size / 18f

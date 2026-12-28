@@ -2,6 +2,7 @@ import { getContext, setContext } from "svelte";
 import { toast } from "#lib/toast.svelte";
 import { toAppError } from "#lib/native/errors";
 import { formatCount } from "#lib/format";
+import { newKeysForItems } from "#lib/media";
 import type {
   AppError,
   FilterKind,
@@ -80,16 +81,15 @@ export class Library {
         (a, b) => b.modifiedAt - a.modifiedAt,
       );
       const itemKeys = this.items.map((item) => item.key);
-      const itemKeySet = new Set(itemKeys);
       const unseen = await this.session.bridge.getNewKeys();
-      this.newKeys = new Set(unseen.filter((key) => itemKeySet.has(key)));
+      // New = scan-discovered unseen, still within its lifetime, and not yet
+      // individually opened. Opening this screen must NOT mark anything seen.
+      this.newKeys = newKeysForItems(this.items, unseen);
+      this.session.setNewCount(this.newKeys.size);
       this.savedKeys = new Set(
         await this.session.bridge.getSavedKeys({ keys: itemKeys }),
       );
       this.error = null;
-      // Opening the statuses screen counts as seeing the whole current list;
-      // pending keys for expired files are discarded so the badge matches.
-      await this.session.markSeen(itemKeys, { complete: true });
     } catch (error) {
       this.error = toAppError(error);
     } finally {

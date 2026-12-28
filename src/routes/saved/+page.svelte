@@ -12,6 +12,8 @@
 		MenuItem,
 		Select,
 		SelectOption,
+		TextField,
+		Tooltip,
 	} from "material/svelte";
 	import { toast } from "#lib/toast.svelte";
 	import AppDialog from "#lib/components/app/AppDialog.svelte";
@@ -70,6 +72,7 @@
 	let loading = $state(true);
 	let error = $state<AppError | null>(null);
 	let filter = $state<FilterKind>("all");
+	let query = $state("");
 	let dateRange = $state.raw<SavedDateRange>({ from: null, to: null });
 	let sort = $state<SavedSort>("newest");
 	let view = $state<SavedView>("grid");
@@ -90,8 +93,9 @@
 		items.length - counts.image - counts.video - counts.audio,
 	);
 	const filtered = $derived(
-		filterAndSortSaved(items, filter, sort, dateRange),
+		filterAndSortSaved(items, filter, sort, dateRange, query),
 	);
+	const searchActive = $derived(query.trim().length > 0);
 	const dateRangeActive = $derived(
 		dateRange.from !== null || dateRange.to !== null,
 	);
@@ -210,6 +214,10 @@
 
 	function clearDateRange(): void {
 		setDateRange({ from: null, to: null });
+	}
+
+	function clearSearch(): void {
+		query = "";
 	}
 
 	// Only a complete pair applies; an incomplete selection must not filter yet.
@@ -453,6 +461,20 @@
 
 		<FilterChips value={filter} {counts} onchange={setFilter} />
 
+		<TextField
+			bind:value={query}
+			type="search"
+			variant="outlined"
+			density="compact"
+			label="Search saved files"
+			ariaLabel="Search saved files"
+			leadingIcon={icon("search")}
+			trailingIcon={searchActive ? icon("x") : undefined}
+			trailingIconLabel="Clear search"
+			class="w-full"
+			ontrailing={() => clearSearch()}
+		/>
+
 		<div class="flex items-center gap-2">
 			<div class="min-w-0 flex-1">
 				<Datepicker
@@ -485,10 +507,13 @@
 				]}
 				aria-live="polite"
 			>
-				{#if filter === "all"}
+				{#if filter === "all" && !dateRangeActive && !searchActive}
 					{formatCount(filtered.length, "file")}
 				{:else}
 					{filtered.length} of {items.length} files
+				{/if}
+				{#if searchActive}
+					<span> · matching “{query.trim()}”</span>
 				{/if}
 				{#if dateRangeActive}
 					<span> · {dateRangeLabel}</span>
@@ -546,12 +571,20 @@
 					</Menu>
 				{/if}
 				<IconButton
+					id="saved-view-toggle"
 					class="tap-48 shrink-0"
 					icon={icon(view === "grid" ? "layout-list" : "layout-grid")}
 					ariaLabel={view === "grid"
 						? "Switch to list view"
 						: "Switch to grid view"}
 					onclick={() => setView(view === "grid" ? "list" : "grid")}
+				/>
+				<Tooltip
+					for="saved-view-toggle"
+					text={view === "grid"
+						? "Switch to list view"
+						: "Switch to grid view"}
+					position="bottom"
 				/>
 			</div>
 		</div>
@@ -591,6 +624,16 @@
 		>
 			<Button variant="filled" onclick={() => goto("/statuses")}>
 				Browse statuses
+			</Button>
+		</EmptyState>
+	{:else if filtered.length === 0 && searchActive}
+		<EmptyState
+			Icon={BookmarkIcon}
+			title="No files match your search"
+			body="Nothing is named “{query.trim()}”. Try another name or clear the search."
+		>
+			<Button variant="outlined" onclick={clearSearch}>
+				Clear search
 			</Button>
 		</EmptyState>
 	{:else if filtered.length === 0 && dateRangeActive}

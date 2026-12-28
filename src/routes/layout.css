@@ -1,161 +1,164 @@
+@layer theme, base, mtrl, components, utilities;
 @import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn-svelte/tailwind.css";
 @import "@fontsource-variable/geist";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-    --font-sans: "Geist Variable", sans-serif;
-    --color-sidebar-ring: var(--sidebar-ring);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar: var(--sidebar);
-    --color-chart-5: var(--chart-5);
-    --color-chart-4: var(--chart-4);
-    --color-chart-3: var(--chart-3);
-    --color-chart-2: var(--chart-2);
-    --color-chart-1: var(--chart-1);
-    --color-ring: var(--ring);
-    --color-input: var(--input);
-    --color-border: var(--border);
-    --color-destructive: var(--destructive);
-    --color-accent-foreground: var(--accent-foreground);
-    --color-accent: var(--accent);
-    --color-muted-foreground: var(--muted-foreground);
-    --color-muted: var(--muted);
-    --color-secondary-foreground: var(--secondary-foreground);
-    --color-secondary: var(--secondary);
-    --color-primary-foreground: var(--primary-foreground);
-    --color-primary: var(--primary);
-    --color-popover-foreground: var(--popover-foreground);
-    --color-popover: var(--popover);
-    --color-card-foreground: var(--card-foreground);
-    --color-card: var(--card);
-    --color-foreground: var(--foreground);
-    --color-background: var(--background);
-    --color-success: var(--success);
-    --color-warning: var(--warning);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
+	--font-sans: "Geist Variable", "Google Sans Text", Roboto, sans-serif;
+
+	--color-background: var(--mtrl-sys-color-surface);
+	--color-foreground: var(--mtrl-sys-color-on-surface);
+	--color-card: var(--mtrl-sys-color-surface-container-low);
+	--color-card-foreground: var(--mtrl-sys-color-on-surface);
+	--color-popover: var(--mtrl-sys-color-surface-container-high);
+	--color-popover-foreground: var(--mtrl-sys-color-on-surface);
+	--color-primary: var(--mtrl-sys-color-primary);
+	--color-primary-foreground: var(--mtrl-sys-color-on-primary);
+	--color-primary-container: var(--mtrl-sys-color-primary-container);
+	--color-on-primary: var(--mtrl-sys-color-on-primary);
+	--color-on-primary-container: var(--mtrl-sys-color-on-primary-container);
+	--color-secondary: var(--mtrl-sys-color-secondary);
+	--color-secondary-foreground: var(--mtrl-sys-color-on-secondary);
+	--color-on-secondary: var(--mtrl-sys-color-on-secondary);
+	--color-secondary-container: var(--mtrl-sys-color-secondary-container);
+	--color-on-secondary-container: var(--mtrl-sys-color-on-secondary-container);
+	--color-tertiary: var(--mtrl-sys-color-tertiary);
+	--color-on-tertiary: var(--mtrl-sys-color-on-tertiary);
+	--color-tertiary-container: var(--mtrl-sys-color-tertiary-container);
+	--color-on-tertiary-container: var(--mtrl-sys-color-on-tertiary-container);
+	--color-surface: var(--mtrl-sys-color-surface);
+	--color-on-surface: var(--mtrl-sys-color-on-surface);
+	--color-on-surface-variant: var(--mtrl-sys-color-on-surface-variant);
+	--color-surface-container: var(--mtrl-sys-color-surface-container);
+	--color-surface-container-low: var(--mtrl-sys-color-surface-container-low);
+	--color-surface-container-high: var(--mtrl-sys-color-surface-container-high);
+	--color-surface-container-highest: var(--mtrl-sys-color-surface-container-highest);
+	--color-outline: var(--mtrl-sys-color-outline);
+	--color-outline-variant: var(--mtrl-sys-color-outline-variant);
+	--color-inverse-surface: var(--mtrl-sys-color-inverse-surface);
+	--color-inverse-on-surface: var(--mtrl-sys-color-inverse-on-surface);
+	--color-inverse-primary: var(--mtrl-sys-color-inverse-primary);
+	--color-muted: var(--mtrl-sys-color-surface-container-high);
+	--color-muted-foreground: var(--mtrl-sys-color-on-surface-variant);
+	--color-accent: var(--mtrl-sys-color-secondary-container);
+	--color-accent-foreground: var(--mtrl-sys-color-on-secondary-container);
+	--color-destructive: var(--mtrl-sys-color-error);
+	--color-destructive-foreground: var(--mtrl-sys-color-on-error);
+	--color-error: var(--mtrl-sys-color-error);
+	--color-error-container: var(--mtrl-sys-color-error-container);
+	--color-on-error-container: var(--mtrl-sys-color-on-error-container);
+	--color-border: var(--mtrl-sys-color-outline-variant);
+	--color-input: var(--mtrl-sys-color-outline);
+	--color-ring: var(--mtrl-sys-color-primary);
+	--color-success: var(--mtrl-sys-color-success);
+	--color-warning: var(--mtrl-sys-color-warning);
+	--color-info: var(--mtrl-sys-color-info);
+
+	--radius-sm: var(--mtrl-sys-shape-corner-small);
+	--radius-md: var(--mtrl-sys-shape-corner-medium);
+	--radius-lg: var(--mtrl-sys-shape-corner-large);
+	--radius-xl: var(--mtrl-sys-shape-corner-large-increased);
+	--radius-2xl: var(--mtrl-sys-shape-corner-extra-large);
+	--radius-3xl: var(--mtrl-sys-shape-corner-extra-large-increased);
+	--radius-4xl: var(--mtrl-sys-shape-corner-extra-extra-large);
 }
 
-@layer base {
-    * {
-        @apply border-border outline-ring/50;
-    }
-    html {
-        @apply font-sans;
-        color-scheme: light;
-        -webkit-tap-highlight-color: transparent;
-    }
-    html.dark {
-        color-scheme: dark;
-    }
-    body {
-        @apply bg-background text-foreground;
-        overscroll-behavior-y: none;
-    }
-
-    /* Edge-to-edge WebView: painted content must never show through the status bar. */
-    .status-bar-scrim {
-        position: fixed;
-        inset-inline: 0;
-        top: 0;
-        height: max(66px, env(safe-area-inset-top, 0px));
-        background-color: var(--background);
-        pointer-events: none;
-        z-index: 30;
-    }
-
-    /* Headers start below the status bar even when the page is scrolled. */
-    .inset-top-header {
-        padding-top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
-    }
-}
-
-/* A sheet scrolls its own content; don't pass scroll on to the screen beneath. */
-[data-slot="sheet-content"] {
-    overscroll-behavior: contain;
-}
-
-/* Status Saver palette. */
 :root {
-    --background: #faf9f6;
-    --foreground: #1a1917;
-    --card: #ffffff;
-    --card-foreground: #1a1917;
-    --popover: #ffffff;
-    --popover-foreground: #1a1917;
-    --primary: #4f46e5;
-    --primary-foreground: #ffffff;
-    --secondary: #f1efea;
-    --secondary-foreground: #1a1917;
-    --muted: #f1efea;
-    --muted-foreground: #6b6862;
-    --accent: #eef2ff;
-    --accent-foreground: #312e81;
-    --destructive: #b91c1c;
-    --destructive-foreground: #ffffff;
-    --border: #e4e0d8;
-    --input: #e4e0d8;
-    --ring: #4f46e5;
-    --radius: 0.75rem;
-    --success: #15803d;
-    --warning: #b45309;
+	--mtrl-ref-typeface-brand: "Geist Variable", "Google Sans", Roboto, sans-serif;
+	--mtrl-ref-typeface-plain: "Geist Variable", "Google Sans Text", Roboto, sans-serif;
 }
 
-.dark {
-    --background: #121212;
-    --foreground: #f2f0ec;
-    --card: #1c1b1a;
-    --card-foreground: #f2f0ec;
-    --popover: #222120;
-    --popover-foreground: #f2f0ec;
-    --primary: #a5b4fc;
-    --primary-foreground: #1e1b4b;
-    --secondary: #262422;
-    --secondary-foreground: #f2f0ec;
-    --muted: #262422;
-    --muted-foreground: #a8a29a;
-    --accent: #312e81;
-    --accent-foreground: #eef2ff;
-    --destructive: #f87171;
-    --destructive-foreground: #450a0a;
-    --border: #33302c;
-    --input: #33302c;
-    --ring: #a5b4fc;
-    --success: #4ade80;
-    --warning: #fbbf24;
+html {
+	-webkit-tap-highlight-color: transparent;
 }
 
-/* Sonner toasts: larger, easier to read at arm's length on the phone. */
-[data-sonner-toaster] {
-    --width: min(92vw, 420px) !important;
+body {
+	background-color: var(--mtrl-sys-color-surface);
+	color: var(--mtrl-sys-color-on-surface);
+	overscroll-behavior-y: none;
 }
 
-[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
-    font-size: 15px;
-    line-height: 1.45;
-    padding: 14px 16px;
-    border-radius: var(--radius);
+/* Edge-to-edge WebView: painted content must never show through the status bar. */
+.status-bar-scrim {
+	position: fixed;
+	inset-inline: 0;
+	top: 0;
+	height: env(safe-area-inset-top, 0px);
+	background-color: var(--mtrl-sys-color-surface);
+	pointer-events: none;
+	z-index: 30;
 }
 
-[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-title] {
-    font-size: 15px;
-    font-weight: 600;
+/* Headers start below the status bar even when the page is scrolled. */
+.inset-top-header {
+	padding-top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
 }
 
-[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-description] {
-    font-size: 14px;
-    line-height: 1.45;
+.tap-48 {
+	--mtrl-app-bar-icon-button-size: 48px;
+}
+
+.icon-action {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 48px;
+	block-size: 48px;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	color: var(--mtrl-sys-color-on-surface-variant);
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.icon-action:hover {
+	background: color-mix(in srgb, var(--mtrl-sys-color-on-surface) 8%, transparent);
+}
+
+.icon-action:active {
+	background: color-mix(in srgb, var(--mtrl-sys-color-on-surface) 10%, transparent);
+}
+
+.icon-action:focus-visible {
+	outline: 3px solid var(--mtrl-sys-color-secondary);
+	outline-offset: 2px;
+}
+
+.icon-action:disabled {
+	opacity: 0.38;
+	pointer-events: none;
+}
+
+button,
+a {
+	-webkit-tap-highlight-color: transparent;
+}
+
+.skeleton {
+	background: linear-gradient(
+		100deg,
+		var(--mtrl-sys-color-surface-container-high) 20%,
+		var(--mtrl-sys-color-surface-container-highest) 40%,
+		var(--mtrl-sys-color-surface-container-high) 60%
+	);
+	background-size: 220% 100%;
+	animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-shimmer {
+	from {
+		background-position: 180% 0;
+	}
+	to {
+		background-position: -40% 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.skeleton {
+		animation: none;
+		background: var(--mtrl-sys-color-surface-container-high);
+	}
 }

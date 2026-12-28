@@ -44,17 +44,20 @@ class ScanEngine(private val context: Context) {
         }
         if (items.isEmpty() && state.folders.all { it.uri in lost }) return ScanResult(0, false)
 
+        val currentKeys = items.map { it.key }
+        // A pending status WhatsApp has already deleted must stop counting as new.
+        if (lost.isEmpty()) store.retainPending(currentKeys)
         val current = store.snapshot()
         if (current.lastScanAt == null) {
             // Seeding: the first scan must never announce the whole folder.
-            store.markSeen(items.map { it.key }, now)
+            store.markSeen(currentKeys, now)
             store.prune(now)
             store.finishScan(now)
             return ScanResult(0, true)
         }
 
         val known = current.seen.keys + current.pending.keys
-        val newKeys = items.map { it.key }.filter { it !in known }
+        val newKeys = currentKeys.filter { it !in known }
         val previouslyPendingUnseen = current.pending.keys.any { it !in current.seen }
         if (newKeys.isNotEmpty()) store.addPending(newKeys, now)
 

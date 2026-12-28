@@ -503,7 +503,7 @@ export class MockStatusVault implements StatusVaultPlugin {
     return { url, token };
   }
 
-  async markSeen(options: { keys: string[] }): Promise<void> {
+  async markSeen(options: { keys: string[]; complete?: boolean }): Promise<void> {
     const seen = new Set(this.state.seen);
     for (const key of options.keys) seen.add(key);
     this.state.seen = [...seen];
@@ -572,6 +572,11 @@ export class MockStatusVault implements StatusVaultPlugin {
     this.state.monitoring = { ...this.state.monitoring, lastRunAt: Date.now() };
     this.persist();
     return { newCount: 0 };
+  }
+
+  async getSystemAccent(): Promise<{ color: string }> {
+    // The browser has no wallpaper palette; use Material's baseline seed.
+    return { color: "#6750A4" };
   }
 
   async setSystemBars(): Promise<void> {

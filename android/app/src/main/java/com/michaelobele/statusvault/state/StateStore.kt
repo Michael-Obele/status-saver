@@ -154,6 +154,12 @@ class StateStore(context: Context) {
         state.copy(pending = pending)
     }
 
+    /** Drops pending entries for status files that are no longer present in the folder. */
+    fun retainPending(keys: Collection<String>): PersistedState = update { state ->
+        val allowed = keys.toSet()
+        state.copy(pending = state.pending.filterKeys { it in allowed })
+    }
+
     fun markNotified(now: Long): PersistedState = update { it.copy(lastNotifiedAt = now) }
 
     fun finishScan(now: Long): PersistedState = update { it.copy(lastScanAt = now) }

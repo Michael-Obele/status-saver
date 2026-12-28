@@ -79,16 +79,17 @@ export class Library {
       this.items = [...byKey.values()].sort(
         (a, b) => b.modifiedAt - a.modifiedAt,
       );
-      this.newKeys = new Set(await this.session.bridge.getNewKeys());
+      const itemKeys = this.items.map((item) => item.key);
+      const itemKeySet = new Set(itemKeys);
+      const unseen = await this.session.bridge.getNewKeys();
+      this.newKeys = new Set(unseen.filter((key) => itemKeySet.has(key)));
       this.savedKeys = new Set(
-        await this.session.bridge.getSavedKeys({
-          keys: this.items.map((item) => item.key),
-        }),
+        await this.session.bridge.getSavedKeys({ keys: itemKeys }),
       );
       this.error = null;
-      // Opening the statuses screen counts as seeing the library; the New
-      // pills keep the snapshot above.
-      await this.session.markSeen(this.items.map((item) => item.key));
+      // Opening the statuses screen counts as seeing the whole current list;
+      // pending keys for expired files are discarded so the badge matches.
+      await this.session.markSeen(itemKeys, { complete: true });
     } catch (error) {
       this.error = toAppError(error);
     } finally {

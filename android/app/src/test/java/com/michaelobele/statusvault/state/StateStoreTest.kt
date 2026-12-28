@@ -112,6 +112,26 @@ class StateStoreTest {
     }
 
     @Test
+    fun `retainPending drops expired keys and keeps current ones`() {
+        val store = store()
+        store.addPending(listOf("current", "expired"), now = 1_000)
+
+        store.retainPending(listOf("current"))
+
+        assertEquals(setOf("current"), store.snapshot().pending.keys)
+    }
+
+    @Test
+    fun `retainPending with no current keys clears pending`() {
+        val store = store()
+        store.addPending(listOf("a", "b"), now = 1_000)
+
+        store.retainPending(emptyList())
+
+        assertTrue(store.snapshot().pending.isEmpty())
+    }
+
+    @Test
     fun `addPending keeps the first timestamp for a key`() {
         val store = store()
 

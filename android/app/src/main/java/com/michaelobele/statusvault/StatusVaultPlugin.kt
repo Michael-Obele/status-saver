@@ -555,7 +555,11 @@ class StatusVaultPlugin : Plugin() {
     @PluginMethod
     fun markSeen(call: PluginCall) {
         val keys = stringList(call, "keys")
+        val complete = call.getBoolean("complete") ?: false
         runCall(call) {
+            // complete means `keys` is the whole current status list, so pending
+            // entries for files that disappeared can be dropped as well.
+            if (complete) store.retainPending(keys)
             store.markSeen(keys, System.currentTimeMillis())
             call.resolve()
         }
@@ -678,7 +682,21 @@ class StatusVaultPlugin : Plugin() {
         }
     }
 
-    // ---- Privacy ---------------------------------------------------------------------------
+    // ---- Privacy and system theme -----------------------------------------------------------
+
+    @PluginMethod
+    fun getSystemAccent(call: PluginCall) {
+        val color = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            runCatching {
+                ContextCompat.getColor(context, android.R.color.system_accent1_500)
+            }.getOrNull()
+        } else {
+            null
+        }
+        val payload = JSObject()
+        if (color != null) payload.put("color", String.format("#%06X", 0xFFFFFF and color))
+        call.resolve(payload)
+    }
 
     @PluginMethod
     fun setSystemBars(call: PluginCall) {

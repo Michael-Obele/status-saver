@@ -7,11 +7,16 @@ import type {
   FolderGrant,
   MonitoringState,
   NotificationSettings,
+  QuietHours,
   SaveFolder,
   StatusVaultPlugin,
 } from "#lib/types";
 
 const SESSION_KEY = Symbol("status-vault:session");
+
+type SettingsPatch = Partial<Omit<NotificationSettings, "quietHours">> & {
+  quietHours?: Partial<QuietHours>;
+};
 
 export const DEFAULT_SETTINGS: NotificationSettings = {
   enabled: true,
@@ -133,15 +138,13 @@ export class Session {
    * Queued so two rapid toggles merge against the latest native state instead of
    * racing a stale read-modify-write and dropping the earlier patch.
    */
-  updateSettings(patch: Partial<NotificationSettings>): Promise<void> {
+  updateSettings(patch: SettingsPatch): Promise<void> {
     const run = this.settingsQueue.then(() => this.applySettings(patch));
     this.settingsQueue = run.catch(() => {});
     return run;
   }
 
-  private async applySettings(
-    patch: Partial<NotificationSettings>,
-  ): Promise<void> {
+  private async applySettings(patch: SettingsPatch): Promise<void> {
     const next: NotificationSettings = {
       ...this.settings,
       ...patch,
@@ -161,9 +164,12 @@ export class Session {
     this.newCount = await this.bridge.getNewCount();
   }
 
-  async markSeen(keys: string[]): Promise<void> {
-    if (keys.length === 0) return;
-    await this.bridge.markSeen({ keys });
+  async markSeen(
+    keys: string[],
+    options: { complete?: boolean } = {},
+  ): Promise<void> {
+    if (keys.length === 0 && !options.complete) return;
+    await this.bridge.markSeen({ keys, complete: options.complete });
     await this.refreshNewCount();
   }
 

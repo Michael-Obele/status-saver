@@ -1,13 +1,48 @@
-/**
- * Toasts via svelte-sonner (rendered by <Toaster /> in the root layout).
- *
- * MUST be verified painting in the Capacitor WebView on a real device: the
- * 2026-12-08 failure that prompted the old in-repo Snackbar store was Sonner
- * never painting reliably there. This file is the single adapt point — if it
- * regresses, swap this re-export back to a local store with the same shape
- * (callable `toast` + success/info/warning/error/message/dismiss, options
- * { description, action: { label, onClick }, duration }) and no call site
- * changes. Sonner's action shape already matches that, so no wrapper needed.
- */
+export interface ToastAction {
+	label: string;
+	onClick: () => void;
+}
 
-export { toast } from "svelte-sonner";
+export interface ToastOptions {
+	description?: string;
+	duration?: number;
+	action?: ToastAction;
+}
+
+export interface ToastEntry {
+	id: number;
+	message: string;
+	description?: string;
+	duration: number;
+	action?: ToastAction;
+}
+
+export const toastState = $state<{ items: ToastEntry[] }>({ items: [] });
+
+let nextId = 0;
+
+function add(message: string, options: ToastOptions = {}): number {
+	const id = ++nextId;
+	toastState.items.push({
+		id,
+		message,
+		description: options.description,
+		duration: options.duration ?? (options.action ? 8000 : 5000),
+		action: options.action,
+	});
+	return id;
+}
+
+function dismiss(id?: number): void {
+	if (id === undefined) toastState.items = [];
+	else toastState.items = toastState.items.filter((entry) => entry.id !== id);
+}
+
+export const toast = Object.assign(add, {
+	success: add,
+	info: add,
+	warning: add,
+	error: add,
+	message: add,
+	dismiss,
+});

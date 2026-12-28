@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import type { Snippet } from "svelte";
 
 	interface Props {
 		title: string;
@@ -9,9 +9,9 @@
 	let { title, children }: Props = $props();
 </script>
 
-<section class="space-y-1.5">
-	<h2 class="text-muted-foreground px-1 text-xs font-semibold tracking-wide uppercase">{title}</h2>
-	<div class="bg-card divide-border divide-y rounded-md border px-3">
+<section class="space-y-2">
+	<h2 class="mtrl-label-large text-muted-foreground px-1">{title}</h2>
+	<div class="bg-card border-border divide-border divide-y overflow-hidden rounded-md border">
 		{@render children()}
 	</div>
 </section>

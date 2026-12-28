@@ -1,25 +1,7 @@
 <script lang="ts">
     import { onDestroy, untrack } from "svelte";
-    import GaugeIcon from "@lucide/svelte/icons/gauge";
-    import MaximizeIcon from "@lucide/svelte/icons/maximize";
-    import MinimizeIcon from "@lucide/svelte/icons/minimize";
-    import PauseIcon from "@lucide/svelte/icons/pause";
-    import PlayIcon from "@lucide/svelte/icons/play";
-    import RotateCcwIcon from "@lucide/svelte/icons/rotate-ccw";
-    import RotateCwIcon from "@lucide/svelte/icons/rotate-cw";
-    import Volume2Icon from "@lucide/svelte/icons/volume-2";
-    import VolumeXIcon from "@lucide/svelte/icons/volume-x";
-    import { Badge } from "#lib/components/ui/badge";
-    import { Button, buttonVariants } from "#lib/components/ui/button";
-    import {
-        DropdownMenu,
-        DropdownMenuContent,
-        DropdownMenuRadioGroup,
-        DropdownMenuRadioItem,
-        DropdownMenuTrigger,
-    } from "#lib/components/ui/dropdown-menu";
-    import { Slider } from "#lib/components/ui/slider";
-    import { cn } from "#lib/utils";
+    import { Badge, IconButton, Menu, MenuItem, Slider } from "material/svelte";
+    import { icon } from "#lib/icons";
 
     interface Props {
         src: string;
@@ -31,6 +13,8 @@
     let { src, poster = null, label, onerror }: Props = $props();
 
     const SPEEDS = [0.5, 1, 1.25, 1.5, 2];
+    let speedOpen = $state(false);
+    let speedButton = $state<HTMLButtonElement | null>(null);
 
     let containerEl = $state<HTMLElement | null>(null);
     let videoEl = $state<HTMLVideoElement | null>(null);
@@ -240,7 +224,7 @@
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div
     bind:this={containerEl}
-    class="bg-black focus-visible:ring-ring flex h-full max-h-full w-full flex-col overflow-hidden rounded-md focus-visible:ring-2 focus-visible:outline-none"
+    class="bg-black focus-visible:outline-primary flex h-full max-h-full w-full flex-col overflow-hidden rounded-md focus-visible:outline-2 focus-visible:outline-offset-2"
     tabindex="0"
     role="group"
     aria-label={label}
@@ -289,27 +273,27 @@
             ></video>
 
             {#if !started}
-                <Button
-                    size="icon-lg"
-                    class="absolute top-1/2 left-1/2 z-10 size-16 -translate-x-1/2 -translate-y-1/2 rounded-md shadow-lg"
-                    aria-label="Play video"
-                    onclick={togglePlay}
-                >
-                    <PlayIcon class="size-7" aria-hidden="true" />
-                </Button>
+                <div class="absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
+                    <IconButton
+                        variant="filled"
+                        size="m"
+                        icon={icon("play")}
+                        ariaLabel="Play video"
+                        onclick={togglePlay}
+                    />
+                </div>
                 {#if duration > 0 && !scrubbing}
                     <Badge
-                        variant="secondary"
-                        class="absolute bottom-2 left-2 z-10 bg-black/70 text-white tabular-nums backdrop-blur"
-                    >
-                        {formatTime(duration)}
-                    </Badge>
+                        label={formatTime(duration)}
+                        color="secondary"
+                        class="absolute bottom-2 left-2 z-10"
+                    />
                 {/if}
             {/if}
         </div>
     </div>
 
-    <div class="bg-background/80 flex flex-col gap-1 px-2 py-1 backdrop-blur">
+    <div class="bg-background border-border flex flex-col gap-1 border-t px-2 py-1">
         <div class="flex items-center gap-2">
             <!-- Tracking only: the nested Slider owns the actual slider semantics. -->
             <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -337,7 +321,7 @@
                     ]}
                     style="left: clamp(80px, {previewPct}%, calc(100% - 80px))"
                 >
-                    <div class="bg-black flex flex-col items-center gap-1 rounded-md p-1 shadow-lg">
+                    <div class="bg-inverse-surface text-inverse-on-surface flex flex-col items-center gap-1 rounded-md p-1 shadow-lg">
                         <video
                             bind:this={previewEl}
                             {src}
@@ -350,26 +334,23 @@
                             onloadedmetadata={seekPreview}
                             onseeked={seekPreview}
                         ></video>
-                        <Badge
-                            variant="secondary"
-                            class="bg-black/70 text-xs text-white tabular-nums"
-                        >
+                        <span class="text-xs tabular-nums">
                             {formatTime(previewTime)}
-                        </Badge>
+                        </span>
                     </div>
                 </div>
                 <Slider
-                    class="h-8"
-                    type="single"
+                    class="w-full"
                     value={sliderValue}
-                    max={duration}
+                    min={0}
+                    max={Math.max(1, duration)}
                     step={0.1}
                     disabled={duration <= 0}
-                    aria-label="Seek"
-                    onValueChange={(value) => {
-                        // Bits UI echoes snapped playback values; only a real grab moves the preview.
+                    showValue={false}
+                    ariaLabel="Seek"
+                    oninput={(event) => {
                         if (!scrubbing) return;
-                        previewTime = value;
+                        previewTime = event.detail.value;
                         scrubDirty = true;
                     }}
                 />
@@ -380,88 +361,66 @@
         </div>
 
         <div class="flex items-center gap-1">
-            <Button
-                variant="ghost"
-                size="icon"
-                class="size-11 shrink-0"
-                aria-label={playing ? "Pause video" : "Play video"}
+            <IconButton
+                class="tap-48 shrink-0"
+                icon={icon(playing ? "pause" : "play")}
+                ariaLabel={playing ? "Pause video" : "Play video"}
                 onclick={togglePlay}
-            >
-                {#if playing}
-                    <PauseIcon class="size-5" aria-hidden="true" />
-                {:else}
-                    <PlayIcon class="size-5" aria-hidden="true" />
-                {/if}
-            </Button>
-            <Button
-                variant="ghost"
-                size="icon"
-                class="size-11 shrink-0"
-                aria-label="Back 5 seconds"
+            />
+            <IconButton
+                class="tap-48 shrink-0"
+                icon={icon("rotate-ccw")}
+                ariaLabel="Back 5 seconds"
                 disabled={duration <= 0}
                 onclick={() => seekBy(-5)}
-            >
-                <RotateCcwIcon class="size-5" aria-hidden="true" />
-            </Button>
-            <Button
-                variant="ghost"
-                size="icon"
-                class="size-11 shrink-0"
-                aria-label="Forward 5 seconds"
+            />
+            <IconButton
+                class="tap-48 shrink-0"
+                icon={icon("rotate-cw")}
+                ariaLabel="Forward 5 seconds"
                 disabled={duration <= 0}
                 onclick={() => seekBy(5)}
-            >
-                <RotateCwIcon class="size-5" aria-hidden="true" />
-            </Button>
-            <Button
-                variant="ghost"
-                size="icon"
-                class="size-11 shrink-0"
-                aria-label={muted ? "Unmute" : "Mute"}
-                aria-pressed={muted}
+            />
+            <IconButton
+                class="tap-48 shrink-0"
+                icon={icon(muted ? "volume-x" : "volume-2")}
+                ariaLabel={muted ? "Unmute" : "Mute"}
                 onclick={toggleMute}
-            >
-                {#if muted}
-                    <VolumeXIcon class="size-5" aria-hidden="true" />
-                {:else}
-                    <Volume2Icon class="size-5" aria-hidden="true" />
-                {/if}
-            </Button>
+            />
             <span class="flex-1"></span>
-            <DropdownMenu>
-                <DropdownMenuTrigger
-                    class={cn(
-                        buttonVariants({ variant: "ghost", size: "icon" }),
-                        "size-11 shrink-0",
-                    )}
-                    aria-label="Playback speed"
-                >
-                    <GaugeIcon class="size-5" aria-hidden="true" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                    <DropdownMenuRadioGroup value={String(speed)} onValueChange={setSpeed}>
-                        {#each SPEEDS as rate (rate)}
-                            <DropdownMenuRadioItem value={String(rate)}>
-                                {rate}x
-                            </DropdownMenuRadioItem>
-                        {/each}
-                    </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-            </DropdownMenu>
-            <Button
-                variant="ghost"
-                size="icon"
-                class="size-11 shrink-0"
-                aria-label="Toggle fullscreen"
-                aria-pressed={isFullscreen}
-                onclick={() => void toggleFullscreen()}
+            <button
+                bind:this={speedButton}
+                id="video-speed-menu"
+                type="button"
+                class="icon-action shrink-0"
+                aria-label="Playback speed"
             >
-                {#if isFullscreen}
-                    <MinimizeIcon class="size-5" aria-hidden="true" />
-                {:else}
-                    <MaximizeIcon class="size-5" aria-hidden="true" />
-                {/if}
-            </Button>
+                {@html icon("gauge")}
+                <span class="sr-only">Playback speed</span>
+            </button>
+            <Menu
+                anchor={speedButton}
+                open={speedOpen}
+                position="top-end"
+                onopen={() => (speedOpen = true)}
+                onclose={() => (speedOpen = false)}
+                onselect={(event) => {
+                    setSpeed(event.detail.value);
+                    speedOpen = false;
+                }}
+            >
+                {#each SPEEDS as rate (rate)}
+                    <MenuItem value={String(rate)} icon={speed === rate ? icon("check") : undefined}>
+                        {rate}x
+                    </MenuItem>
+                {/each}
+            </Menu>
+            <IconButton
+                class="tap-48 shrink-0"
+                icon={icon(isFullscreen ? "minimize" : "maximize")}
+                ariaLabel="Toggle fullscreen"
+                onclick={() => void toggleFullscreen()}
+            />
         </div>
     </div>
 </div>

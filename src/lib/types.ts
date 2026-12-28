@@ -85,6 +85,10 @@ export interface ValidateResult {
   reason?: string;
 }
 
+export interface SystemAccent {
+  color?: string | null;
+}
+
 export interface ListenerHandle {
   remove: () => Promise<void>;
 }
@@ -131,7 +135,7 @@ export interface StatusVaultPlugin {
   }): Promise<{ url: string; token: string }>;
 
   // Seen and notifications
-  markSeen(options: { keys: string[] }): Promise<void>;
+  markSeen(options: { keys: string[]; complete?: boolean }): Promise<void>;
   getNewCount(): Promise<number>;
   getNewKeys(): Promise<string[]>;
   clearSeen(): Promise<void>;
@@ -149,7 +153,8 @@ export interface StatusVaultPlugin {
   getMonitoring(): Promise<MonitoringState>;
   runScanNow(): Promise<{ newCount: number }>;
 
-  // Privacy
+  // Privacy and system theme
+  getSystemAccent(): Promise<SystemAccent>;
   setSystemBars(options: { dark: boolean }): Promise<void>;
   clearPreviewCache(): Promise<{ freedBytes: number }>;
   getCacheInfo(): Promise<{ bytes: number }>;

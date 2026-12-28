@@ -6,10 +6,9 @@
     interface Props {
         src: string;
         alt: string;
-        onzoomchange?: (zoomed: boolean) => void;
     }
 
-    let { src, alt, onzoomchange }: Props = $props();
+    let { src, alt }: Props = $props();
 
     const MIN = 1;
     const MAX = 4;
@@ -26,11 +25,6 @@
     let lastTap = 0;
 
     const zoomed = $derived(scale > 1.01);
-
-    // Pinch and pan change scale, not just double-tap: report every transition.
-    $effect(() => {
-        onzoomchange?.(zoomed);
-    });
 
     function distance(): number {
         const [a, b] = [...pointers.values()];
@@ -126,7 +120,7 @@
     class="flex size-full items-center justify-center overflow-hidden"
     role="group"
     aria-label="Zoomable status image"
-    style="touch-action: {zoomed ? 'none' : 'pan-y'}; cursor: {zoomed
+    style="touch-action: {zoomed ? 'none' : 'auto'}; cursor: {zoomed
         ? 'grab'
         : 'zoom-in'};"
     onpointerdown={pointerDown}

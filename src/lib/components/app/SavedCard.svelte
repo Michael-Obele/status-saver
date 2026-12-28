@@ -45,6 +45,7 @@
 
 <button
 	type="button"
+	data-saved-uri={item.uri}
 	class={[
 		"group bg-muted focus-visible:outline-primary relative aspect-square overflow-hidden rounded-md border text-left transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98]",
 		selected

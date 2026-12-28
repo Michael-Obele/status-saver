@@ -21,6 +21,7 @@
 		startUri: string | null;
 		onexternal: (item: SavedItem) => void;
 		ondelete: (item: SavedItem) => Promise<void>;
+		onclose?: (uri: string | null) => void;
 	}
 
 	let {
@@ -29,6 +30,7 @@
 		startUri,
 		onexternal,
 		ondelete,
+		onclose,
 	}: Props = $props();
 
 	const session = getSession();
@@ -172,6 +174,16 @@
 		};
 	});
 
+	// Report the slide the user stopped on, not where they entered, so the
+	// grid can centre that tile on close. safeCurrent tracks the pager
+	// synchronously (scrollend/debounce both land before a human can tap
+	// close); stoppedUri is the fallback if the list just emptied.
+	function handleSheetClose(): void {
+		const stopped = slides[safeCurrent]?.uri ?? stoppedUri;
+		open = false;
+		onclose?.(stopped);
+	}
+
 	function openExternally(): void {
 		const chosen = active;
 		if (!chosen) return;
@@ -206,7 +218,7 @@
 <AppSheet
 	{open}
 	headline={active ? kindLabel(active.kind) : "Saved file"}
-	onclose={() => (open = false)}
+	onclose={handleSheetClose}
 >
 	<div class="pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">
 		<p class="text-muted-foreground text-sm">

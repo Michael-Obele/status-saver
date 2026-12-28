@@ -45,6 +45,7 @@
 
 <button
 	type="button"
+	data-saved-uri={item.uri}
 	class={[
 		"focus-visible:outline-primary flex min-h-[72px] w-full items-center gap-3 px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]",
 		selected ? "bg-secondary-container" : "hover:bg-muted/40 active:bg-muted/60",

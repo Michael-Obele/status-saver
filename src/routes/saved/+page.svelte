@@ -1,6 +1,12 @@
+<script module lang="ts">
+	// Session-scoped (survives page unmounts in this SPA, never persisted):
+	// the Saved tab last scroll offset, restored on re-enter.
+	let lastSavedScrollY: number | null = null;
+</script>
+
 <script lang="ts">
 	import { onMount } from "svelte";
-	import { goto } from "$app/navigation";
+	import { afterNavigate, goto } from "$app/navigation";
 	import BookmarkIcon from "@lucide/svelte/icons/bookmark";
 	import HardDriveIcon from "@lucide/svelte/icons/hard-drive";
 	import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
@@ -86,6 +92,94 @@
 	let columnsButton = $state<HTMLButtonElement | null>(null);
 	let deleting = $state(false);
 
+	// Restore the recorded scroll offset on re-enter (tab switches are push
+	// navigations, async list load starts from a short skeleton): retry
+	// while the document is too short, cancel on first user gesture.
+	let restoreTimers: ReturnType<typeof setTimeout>[] = [];
+	let restoreRaf = 0;
+	let restoreActive = false;
+
+	function cancelSavedRestore(): void {
+		for (const timer of restoreTimers) clearTimeout(timer);
+		restoreTimers = [];
+		if (restoreRaf) cancelAnimationFrame(restoreRaf);
+		restoreRaf = 0;
+		window.removeEventListener("pointerdown", cancelSavedRestore);
+		window.removeEventListener("wheel", cancelSavedRestore);
+		window.removeEventListener("touchmove", cancelSavedRestore);
+		restoreActive = false;
+	}
+
+	function attemptSavedRestore(): void {
+		const target = lastSavedScrollY;
+		if (target === null || target <= 0 || !restoreActive) return;
+		const maxY = document.documentElement.scrollHeight - window.innerHeight;
+		if (maxY < target) return;
+		if (Math.abs(window.scrollY - target) > 24) {
+			window.scrollTo({ top: target, behavior: "instant" });
+		}
+		if (Math.abs(window.scrollY - target) <= 24) cancelSavedRestore();
+	}
+
+	function restoreSavedScroll(): void {
+		const target = lastSavedScrollY;
+		if (target === null || target <= 0 || restoreActive) return;
+		restoreActive = true;
+		window.addEventListener("pointerdown", cancelSavedRestore, { once: true });
+		window.addEventListener("wheel", cancelSavedRestore, { once: true, passive: true });
+		window.addEventListener("touchmove", cancelSavedRestore, { once: true, passive: true });
+		attemptSavedRestore();
+		restoreRaf = requestAnimationFrame(() => {
+			restoreRaf = 0;
+			attemptSavedRestore();
+		});
+		for (const ms of [150, 400]) {
+			restoreTimers.push(setTimeout(attemptSavedRestore, ms));
+		}
+		restoreTimers.push(setTimeout(cancelSavedRestore, 650));
+	}
+
+	afterNavigate(() => restoreSavedScroll());
+
+	// Centre a specific tile (the slide a closed carousel stopped on),
+	// sharing the restore machinery above: one active restore at a time,
+	// cancelled by the first user gesture. The scroll listener records
+	// the resulting offset as the new lastSavedScrollY.
+	function restoreSavedItem(uri: string): void {
+		cancelSavedRestore();
+		restoreActive = true;
+		const attempt = () => {
+			if (!restoreActive) return;
+			const el = document.querySelector<HTMLElement>(
+				`[data-saved-uri="${CSS.escape(uri)}"]`,
+			);
+			if (!el) return;
+			const rect = el.getBoundingClientRect();
+			if (Math.abs(rect.top + rect.height / 2 - window.innerHeight / 2) > 24) {
+				el.scrollIntoView({ block: "center" });
+			}
+		};
+		window.addEventListener("pointerdown", cancelSavedRestore, { once: true });
+		window.addEventListener("wheel", cancelSavedRestore, { once: true, passive: true });
+		window.addEventListener("touchmove", cancelSavedRestore, { once: true, passive: true });
+		attempt();
+		restoreRaf = requestAnimationFrame(() => {
+			restoreRaf = 0;
+			attempt();
+		});
+		for (const ms of [150, 400]) {
+			restoreTimers.push(setTimeout(attempt, ms));
+		}
+		restoreTimers.push(setTimeout(cancelSavedRestore, 650));
+	}
+
+	function onSheetClose(uri: string | null): void {
+		if (!uri) return;
+		// Deleted (or filtered out) since it was stopped on: stay put.
+		if (!filtered.some((entry) => entry.uri === uri)) return;
+		restoreSavedItem(uri);
+	}
+
 	const destination = $derived(session.saveDestination);
 	const counts = $derived(savedCounts(items));
 	const totals = $derived(savedTotals(items));
@@ -155,6 +249,7 @@
 	});
 
 	onMount(async () => {
+		restoreSavedScroll();
 		try {
 			const storedSort = localStorage.getItem(SORT_KEY);
 			if (isSavedSort(storedSort)) sort = storedSort;
@@ -176,6 +271,19 @@
 	});
 
 	onMount(() => {
+		const recordScroll = () => {
+			lastSavedScrollY = window.scrollY;
+		};
+		window.addEventListener("scroll", recordScroll, { passive: true });
+		restoreSavedScroll();
+		return () => {
+			recordScroll();
+			window.removeEventListener("scroll", recordScroll);
+			cancelSavedRestore();
+		};
+	});
+
+	onMount(() => {
 		function onBack(event: Event): void {
 			if (!manageMode) return;
 			event.preventDefault();
@@ -186,7 +294,11 @@
 	});
 
 	async function load(): Promise<void> {
-		loading = true;
+		const hadItems = items.length > 0;
+		const y = window.scrollY;
+		// Reloads keep the current list rendered (no skeleton swap) so the
+		// scroll offset cannot clamp/jump while the new list is in flight.
+		if (!hadItems) loading = true;
 		try {
 			items = await session.bridge.listSaved();
 			error = null;
@@ -194,6 +306,18 @@
 			error = toAppError(caught);
 		} finally {
 			loading = false;
+			if (hadItems) {
+				// Known-event reload (deletes): re-clamp to the pre-load offset
+				// next frame if the swap drifted it (bottom clamp is natural).
+				requestAnimationFrame(() => {
+					if (Math.abs(window.scrollY - y) > 24) {
+						window.scrollTo({ top: y, behavior: "instant" });
+					}
+				});
+			} else {
+				// First load this mount: content now exists, settle the restore.
+				restoreSavedScroll();
+			}
 		}
 	}
 
@@ -808,4 +932,5 @@
 	{startUri}
 	onexternal={openExternally}
 	ondelete={deleteFromSheet}
+	onclose={onSheetClose}
 />

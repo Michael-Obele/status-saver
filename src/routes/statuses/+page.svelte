@@ -302,15 +302,15 @@
 </script>
 
 <main
-	class="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 px-4 pb-[calc(5.75rem_+_env(safe-area-inset-bottom))]"
+	class="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-5 px-4 pb-[calc(5.75rem_+_env(safe-area-inset-bottom))]"
 >
 	<div
-		class="border-border/60 bg-background/90 sticky top-0 z-40 -mx-4 border-b px-4 pb-2 backdrop-blur"
+		class="border-border/60 bg-background/95 sticky top-0 z-40 -mx-4 border-b px-4 pb-3 backdrop-blur"
 		style="padding-top: calc(env(safe-area-inset-top, 0px) + 0.75rem)"
 	>
 		<ScreenHeader
 			title="Statuses"
-			subtitle="Newest first. WhatsApp deletes them after a day."
+			subtitle="Recent updates from WhatsApp"
 		>
 			{#snippet actions()}
 				<IconButton
@@ -381,28 +381,36 @@
 	{/if}
 
 	{#if library.items.length > 0}
-		<FilterChips
-			value={library.filter}
-			counts={library.counts}
-			onchange={(value) => library.setFilter(value)}
-		/>
-		{#if selecting}
-			<p class="text-primary -mt-2 text-xs font-medium">
-				Tap statuses to select them{library.selected.size > 0
-					? ` · ${formatCount(library.selected.size, "selected")}`
-					: ""}
-			</p>
-		{:else}
-			<p class="text-muted-foreground -mt-2 text-xs" aria-live="polite">
-				{#if justChecked}
-					Just checked
-				{:else if session.monitoring.lastRunAt}
-					Last checked {formatAge(session.monitoring.lastRunAt)}
-				{:else}
-					Not checked yet
+		<section aria-label="Status library" class="flex flex-col gap-3">
+			<div class="flex min-h-11 items-center justify-between gap-3">
+				<div class="min-w-0">
+					<h2 class="text-sm font-semibold tracking-tight">Your updates</h2>
+					<p class="text-muted-foreground text-xs" aria-live="polite">
+						{#if selecting}
+							Tap updates to select them{library.selected.size > 0
+								? ` · ${formatCount(library.selected.size, "selected")}`
+								: ""}
+						{:else if justChecked}
+							Checked just now
+						{:else if session.monitoring.lastRunAt}
+							Checked {formatAge(session.monitoring.lastRunAt)}
+						{:else}
+							Not checked yet
+						{/if}
+					</p>
+				</div>
+				{#if library.newKeys.size > 0}
+					<span class="bg-primary-container text-on-primary-container shrink-0 rounded-full px-3 py-1 text-xs font-semibold tabular-nums">
+						{library.newKeys.size} new
+					</span>
 				{/if}
-			</p>
-		{/if}
+			</div>
+			<FilterChips
+				value={library.filter}
+				counts={library.counts}
+				onchange={(value) => library.setFilter(value)}
+			/>
+		</section>
 	{/if}
 
 	{#if library.loading}

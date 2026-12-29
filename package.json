@@ -15,7 +15,8 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"test": "vitest run",
-		"test:watch": "vitest"
+		"test:watch": "vitest",
+		"lint": "eslint ."
 	},
 	"devDependencies": {
 		"@fontsource-variable/geist": "^5.3.1",
@@ -30,7 +31,11 @@
 		"tailwindcss": "^4.3.5",
 		"typescript": "^6.0.3",
 		"vite": "^8.3.8",
-		"vitest": "^5.1.2"
+		"vitest": "^5.1.2",
+		"@shadcn/lint": "^0.2.5",
+		"@typescript-eslint/parser": "^8.79.0",
+		"eslint": "^10.17.0",
+		"svelte-eslint-parser": "^1.13.0"
 	},
 	"dependencies": {
 		"@capacitor/android": "^9.1.1",

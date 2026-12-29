@@ -1,0 +1,3 @@
+[build]
+  command = "cd web && bun install --frozen-lockfile && bun run build"
+  publish = "web/build"

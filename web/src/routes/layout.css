@@ -8,7 +8,8 @@
     --color-card: #19271e;
     --color-card-foreground: #f0f5f1;
     --color-primary: #128c4b;
-    --color-primary-foreground: #ffffff;
+    --color-primary-foreground: #040a06;
+    --color-primary-contrast: #35b86f;
     --color-muted: #19271e;
     --color-muted-foreground: #a8b9ad;
     --color-border: rgba(240, 245, 241, 0.12);
@@ -31,7 +32,7 @@ body {
 
 ::selection {
     background-color: var(--color-primary);
-    color: var(--color-background);
+    color: var(--color-primary-foreground);
 }
 
 ::-webkit-scrollbar {

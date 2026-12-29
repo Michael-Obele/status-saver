@@ -1,50 +1,50 @@
-@import 'tailwindcss';
-@import '@fontsource-variable/geist';
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
 
 @theme {
-	--font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
-	--color-background: #17100e;
-	--color-foreground: #f5ece7;
-	--color-card: #241a16;
-	--color-card-foreground: #f5ece7;
-	--color-primary: #cc6b45;
-	--color-primary-foreground: #17100e;
-	--color-muted: #241a16;
-	--color-muted-foreground: #b8a89f;
-	--color-border: rgba(255, 255, 255, 0.1);
-	--color-ring: #cc6b45;
+    --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+    --color-background: #101a14;
+    --color-foreground: #f0f5f1;
+    --color-card: #19271e;
+    --color-card-foreground: #f0f5f1;
+    --color-primary: #128c4b;
+    --color-primary-foreground: #ffffff;
+    --color-muted: #19271e;
+    --color-muted-foreground: #a8b9ad;
+    --color-border: rgba(240, 245, 241, 0.12);
+    --color-ring: #35b86f;
 }
 
 html {
-	scroll-behavior: smooth;
-	color-scheme: dark;
-	scrollbar-color: rgba(255, 255, 255, 0.18) var(--color-background);
-	scrollbar-width: thin;
+    scroll-behavior: smooth;
+    color-scheme: dark;
+    scrollbar-color: rgba(255, 255, 255, 0.18) var(--color-background);
+    scrollbar-width: thin;
 }
 
 body {
-	background-color: var(--color-background);
-	color: var(--color-foreground);
-	font-family: var(--font-sans);
-	-webkit-font-smoothing: antialiased;
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-	background-color: var(--color-primary);
-	color: var(--color-background);
+    background-color: var(--color-primary);
+    color: var(--color-background);
 }
 
 ::-webkit-scrollbar {
-	width: 10px;
-	height: 10px;
+    width: 10px;
+    height: 10px;
 }
 
 ::-webkit-scrollbar-track {
-	background: var(--color-background);
+    background: var(--color-background);
 }
 
 ::-webkit-scrollbar-thumb {
-	background: rgba(255, 255, 255, 0.18);
-	border: 2px solid var(--color-background);
-	border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.18);
+    border: 2px solid var(--color-background);
+    border-radius: 9999px;
 }

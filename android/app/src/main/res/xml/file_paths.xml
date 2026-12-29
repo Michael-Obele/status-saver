@@ -2,4 +2,5 @@
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Sharing is the only reason the WebView's files are exposed, and only this folder. -->
     <cache-path name="shared" path="share/" />
+    <cache-path name="updates" path="updates/" />
 </paths>

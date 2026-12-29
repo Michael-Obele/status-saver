@@ -12,6 +12,7 @@ import android.util.Log
 import androidx.activity.result.ActivityResult
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
@@ -57,6 +58,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -757,6 +760,97 @@ class StatusVaultPlugin : Plugin() {
         }
     }
 
+    // ---- In-app updates ---------------------------------------------------------------------
+
+    @PluginMethod
+    fun downloadUpdate(call: PluginCall) {
+        val url = call.getString("url")
+        if (url == null || !url.startsWith("https://")) {
+            return call.reject("Invalid update URL", ErrorCodes.INTERNAL)
+        }
+        val target = try {
+            URL(url)
+        } catch (error: Throwable) {
+            return call.reject("Invalid update URL", ErrorCodes.INTERNAL)
+        }
+        if (!target.host.equals("github.com", ignoreCase = true)) {
+            return call.reject("Invalid update URL", ErrorCodes.INTERNAL)
+        }
+        runCall(call) {
+            val output = updateFile()
+            output.parentFile?.mkdirs()
+            val connection = target.openConnection() as HttpURLConnection
+            connection.instanceFollowRedirects = true
+            connection.connectTimeout = 15_000
+            connection.readTimeout = 60_000
+            try {
+                if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+                    throw VaultException(ErrorCodes.INTERNAL, "Update download failed")
+                }
+                if (connection.contentLengthLong > MAX_UPDATE_BYTES) {
+                    throw VaultException(ErrorCodes.INTERNAL, "Update too large")
+                }
+                var copied = 0L
+                connection.inputStream.use { input ->
+                    output.outputStream().use { targetStream ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read == -1) break
+                            copied += read
+                            if (copied > MAX_UPDATE_BYTES) {
+                                throw VaultException(ErrorCodes.INTERNAL, "Update too large")
+                            }
+                            targetStream.write(buffer, 0, read)
+                        }
+                    }
+                }
+            } catch (error: Throwable) {
+                output.delete()
+                throw error
+            } finally {
+                connection.disconnect()
+            }
+            call.resolve(JSObject().put("path", output.absolutePath))
+        }
+    }
+
+    @PluginMethod
+    fun installUpdate(call: PluginCall) {
+        activity.runOnUiThread {
+            try {
+                val file = updateFile()
+                if (!file.exists() || file.length() <= 0L) {
+                    throw VaultException(ErrorCodes.FILE_GONE, "No update downloaded")
+                }
+                val canInstall = context.packageManager.canRequestPackageInstalls()
+                val intent = if (canInstall) {
+                    val uri = FileProvider.getUriForFile(
+                        context,
+                        "${context.packageName}.fileprovider",
+                        file
+                    )
+                    Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(uri, "application/vnd.android.package-archive")
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                } else {
+                    Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:${context.packageName}")
+                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(intent)
+                call.resolve(if (canInstall) JSObject() else JSObject().put("needsPermission", true))
+            } catch (error: Throwable) {
+                reject(call, error)
+            }
+        }
+    }
+
+    private fun updateFile(): File =
+        File(File(context.cacheDir, "updates"), "status-saver-update.apk")
+
     // ---- Helpers ---------------------------------------------------------------------------
 
     private fun runCall(call: PluginCall, block: suspend () -> Unit) {
@@ -853,5 +947,6 @@ class StatusVaultPlugin : Plugin() {
 
     companion object {
         private const val TAG = "StatusVault"
+        private const val MAX_UPDATE_BYTES = 50L * 1024 * 1024
     }
 }

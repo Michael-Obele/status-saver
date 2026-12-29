@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import { version } from "$app/env";
+	import { App } from "@capacitor/app";
 	import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
 	import { setMode, userPrefersMode } from "mode-watcher";
 	import {
@@ -12,7 +13,7 @@
 		Switch,
 		Timepicker,
 	} from "material/svelte";
-	import { toast } from "#lib/toast.svelte";
+	import { saveNotificationsEnabled, setSaveNotificationsEnabled, toast } from "#lib/toast.svelte";
 	import BottomNav from "#lib/components/layout/BottomNav.svelte";
 	import ScreenHeader from "#lib/components/layout/ScreenHeader.svelte";
 	import AppDialog from "#lib/components/app/AppDialog.svelte";
@@ -23,6 +24,7 @@
 	import { thumbCache } from "#lib/thumbCache";
 	import { toAppError } from "#lib/native/errors";
 	import { getSession } from "#lib/state/session.svelte";
+	import { checkForUpdate } from "#lib/update";
 	import type { FolderFlavor } from "#lib/types";
 
 	const session = getSession();
@@ -41,8 +43,48 @@
 	// our visible field buttons drive it via the `open` attribute.
 	let quietStartOpen = $state(false);
 	let quietEndOpen = $state(false);
+	let savePopup = $state(true);
+
+	type UpdateState =
+		| { phase: "idle" }
+		| { phase: "checking" }
+		| { phase: "uptodate" }
+		| { phase: "available"; version: string; apkUrl: string }
+		| { phase: "downloading"; version: string; apkUrl: string };
+
+	let update = $state<UpdateState>({ phase: "idle" });
+	const updateDescription = $derived.by(() => {
+		switch (update.phase) {
+			case "checking":
+				return "Checking for a newer version…";
+			case "uptodate":
+				return "You're up to date";
+			case "available":
+				return `Version ${update.version} is out`;
+			case "downloading":
+				return `Downloading version ${update.version}…`;
+			default:
+				return `Current version ${version}`;
+		}
+	});
+	const updateActionLabel = $derived.by(() => {
+		switch (update.phase) {
+			case "checking":
+				return "Checking…";
+			case "downloading":
+				return "Downloading…";
+			case "available":
+				return "Download";
+			default:
+				return "Check";
+		}
+	});
+	const updateBusy = $derived(
+		update.phase === "checking" || update.phase === "downloading",
+	);
 
 	onMount(async () => {
+		savePopup = saveNotificationsEnabled();
 		await session.refresh();
 		// Guard each probe: one rejection must not skip the other or leave stale state.
 		cacheBytes = await session.bridge
@@ -196,6 +238,47 @@
 	function changeTheme(value: string | string[] | null): void {
 		if (value === "system" || value === "light" || value === "dark") {
 			setMode(value);
+		}
+	}
+
+	async function onUpdateClick(): Promise<void> {
+		if (updateBusy) return;
+		if (update.phase === "available") {
+			const { apkUrl, version: availableVersion } = update;
+			update = { phase: "downloading", version: availableVersion, apkUrl };
+			try {
+				await session.bridge.downloadUpdate({ url: apkUrl });
+				const result = await session.bridge.installUpdate();
+				if (result.needsPermission) {
+					toast.info(
+						"Allow installs from Status Saver, then tap Download again",
+						{ duration: 4000 },
+					);
+				}
+			} catch (error) {
+				const appError = toAppError(error);
+				toast.error(appError.title, { description: appError.body });
+			} finally {
+				update = { phase: "available", version: availableVersion, apkUrl };
+			}
+			return;
+		}
+		update = { phase: "checking" };
+		try {
+			const info = await App.getInfo().catch(() => ({ version }));
+			const result = await checkForUpdate(info.version || version);
+			update =
+				result.available && result.version && result.apkUrl
+					? {
+							phase: "available",
+							version: result.version,
+							apkUrl: result.apkUrl,
+						}
+					: { phase: "uptodate" };
+		} catch (error) {
+			update = { phase: "idle" };
+			const appError = toAppError(error);
+			toast.error(appError.title, { description: appError.body });
 		}
 	}
 </script>
@@ -377,6 +460,19 @@
 	</SettingsSection>
 
 	<SettingsSection title="Saving">
+		<SettingsRow
+			label="Saved popup"
+			description="Show a short popup after saving a status"
+		>
+			<Switch
+				checked={savePopup}
+				onchange={(event) => {
+					savePopup = event.detail.checked;
+					setSaveNotificationsEnabled(event.detail.checked);
+				}}
+				ariaLabel="Show popup after saving"
+			/>
+		</SettingsRow>
 		<SettingsRow label="Save to" description={session.saveDestination}>
 			<Button
 				variant="outlined"
@@ -472,8 +568,8 @@
 			</Button>
 		</SettingsRow>
 		<SettingsRow
-			label="What leaves this phone"
-			description="Nothing."
+			label="Privacy"
+			description="Statuses stay on your phone. Only updates use GitHub."
 			onclick={() => (privacyOpen = true)}
 		>
 			<ChevronRightIcon
@@ -488,6 +584,16 @@
 			<span class="text-muted-foreground text-sm tabular-nums">
 				{version}
 			</span>
+		</SettingsRow>
+		<SettingsRow label="App updates" description={updateDescription}>
+			<Button
+				variant="outlined"
+				size="s"
+				disabled={updateBusy}
+				onclick={onUpdateClick}
+			>
+				{updateActionLabel}
+			</Button>
 		</SettingsRow>
 		<SettingsRow label="Privacy policy" onclick={() => (policyOpen = true)}>
 			<ChevronRightIcon
@@ -557,21 +663,19 @@
 
 <AppSheet
 	open={privacyOpen}
-	headline="What leaves this phone"
+	headline="Privacy"
 	onclose={() => (privacyOpen = false)}
 >
 	<div class="space-y-4 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">
-		<p class="mtrl-title-medium">Nothing.</p>
+		<p class="mtrl-title-medium">Your statuses and files never leave your phone.</p>
 		<div class="text-muted-foreground space-y-2 text-sm leading-relaxed">
 			<p>
-				Status Saver has no server, no account and no analytics. The
-				release build has no internet permission, so it cannot send
-				anything anywhere.
+				The only network use is GitHub: checking for and downloading
+				updates, only when you tap Check for updates.
 			</p>
 			<p>
-				The only data it touches is the status folder you grant. Files
-				leave only when you save them to your gallery or share them
-				yourself.
+				No server, no account, no analytics. The only data it touches is
+				the status folder you grant.
 			</p>
 			<p>No WhatsApp messages, chats or contacts are read.</p>
 		</div>
@@ -586,9 +690,9 @@
 	<div class="pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">
 		<div class="text-muted-foreground space-y-3 text-sm leading-relaxed">
 			<p>
-				There is no server, no account and no analytics. The release
-				build has no internet permission, so the app cannot send data
-				anywhere.
+				There is no server, no account and no analytics. The app talks
+				only to GitHub, and only when you tap Check for updates, to look
+				for a newer version and download it.
 			</p>
 			<p>
 				On your phone it keeps the folder grants you choose, which

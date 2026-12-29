@@ -625,6 +625,18 @@ export class MockStatusVault implements StatusVaultPlugin {
     // The system gallery is a native surface; nothing to do in a browser.
   }
 
+  async downloadUpdate(): Promise<{ path: string }> {
+    throw Object.assign(new Error("Updates are native-only"), {
+      code: "INTERNAL",
+    });
+  }
+
+  async installUpdate(): Promise<{ needsPermission?: boolean }> {
+    throw Object.assign(new Error("Updates are native-only"), {
+      code: "INTERNAL",
+    });
+  }
+
   // Dev and demo helpers (browser development only).
 
   seedDemo(options: { savedCount?: number; statuses?: boolean } = {}): {

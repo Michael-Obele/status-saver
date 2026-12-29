@@ -155,8 +155,12 @@
 			);
 			if (!el) return;
 			const rect = el.getBoundingClientRect();
-			if (Math.abs(rect.top + rect.height / 2 - window.innerHeight / 2) > 24) {
-				el.scrollIntoView({ block: "center" });
+			const target =
+				window.scrollY + rect.top - (window.innerHeight - rect.height) / 2;
+			if (Math.abs(target - window.scrollY) > 24) {
+				window.scrollTo({ top: target, behavior: "instant" });
+			} else {
+				cancelSavedRestore();
 			}
 		};
 		window.addEventListener("pointerdown", cancelSavedRestore, { once: true });
@@ -277,7 +281,8 @@
 		window.addEventListener("scroll", recordScroll, { passive: true });
 		restoreSavedScroll();
 		return () => {
-			recordScroll();
+			// No flush: SvelteKit resets scroll to top before destroying the
+			// old page, so recording here would erase the live offset with 0.
 			window.removeEventListener("scroll", recordScroll);
 			cancelSavedRestore();
 		};

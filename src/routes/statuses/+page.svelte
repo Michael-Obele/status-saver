@@ -1,10 +1,16 @@
+<script module lang="ts">
+	// Session-scoped (survives page unmounts in this SPA, never persisted):
+	// the Statuses tab last scroll offset, restored on re-enter.
+	let lastStatusesScrollY: number | null = null;
+</script>
+
 <script lang="ts">
 	import { onDestroy, onMount } from "svelte";
 	import { afterNavigate, goto } from "$app/navigation";
 	import ImagesIcon from "@lucide/svelte/icons/images";
 	import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
 	import { Button, IconButton, Menu, MenuItem, Tooltip } from "material/svelte";
-	import { toast } from "#lib/toast.svelte";
+	import { saveNotificationsEnabled, toast } from "#lib/toast.svelte";
 	import Banner from "#lib/components/app/Banner.svelte";
 	import EmptyState from "#lib/components/app/EmptyState.svelte";
 	import FilterChips from "#lib/components/app/FilterChips.svelte";
@@ -73,14 +79,15 @@
 		return icon("columns-4");
 	}
 
-	// Restore the grid to the slide the viewer stopped on. Consume-once: the
-	// first of onMount/afterNavigate to run owns it, the other gets null.
-	// Retries re-centre only when the tile is actually off-centre (history
-	// scroll-restoration and thumbnail layout shifts can move it), and the
-	// first user gesture cancels everything pending.
+	// Combined restore: exact recorded Y first, then the viewer's stopped-slide
+	// key (consume-once) only when that tile is off-screen at the entry Y.
+	// First attempt waits for rAF (flushed column layout); retries jump
+	// instantly; 900ms cancels; first user gesture cancels all.
 	let restoreTimers: ReturnType<typeof setTimeout>[] = [];
 	let restoreRaf = 0;
 	let restoreKey: string | null = null;
+	let yRestoreActive = false;
+	let yRestoreAttempted = false;
 
 	function cancelPendingRestore(): void {
 		for (const timer of restoreTimers) clearTimeout(timer);
@@ -91,6 +98,19 @@
 		window.removeEventListener("wheel", cancelPendingRestore);
 		window.removeEventListener("touchmove", cancelPendingRestore);
 		restoreKey = null;
+		yRestoreActive = false;
+	}
+
+	function attemptYRestore(): void {
+		const target = lastStatusesScrollY;
+		if (target === null || target <= 0 || !yRestoreActive) return;
+		const maxY = document.documentElement.scrollHeight - window.innerHeight;
+		if (maxY < target) return; // document not tall enough yet; retries cover it
+		if (Math.abs(window.scrollY - target) > 24) {
+			window.scrollTo({ top: target, behavior: "instant" });
+		}
+		// Never cancel on placed: SvelteKit's post-mount scroll-to-top can land
+		// after the first successful jump, so the retries must stay armed.
 	}
 
 	function attemptRestore(key: string): void {
@@ -98,17 +118,35 @@
 		const el = document.querySelector<HTMLElement>(
 			`[data-status-key="${CSS.escape(key)}"]`,
 		);
-		if (!el) return;
+		if (!el) return; // retries cover late tile rendering
 		const rect = el.getBoundingClientRect();
-		const deviation = Math.abs(
-			rect.top + rect.height / 2 - window.innerHeight / 2,
-		);
-		if (deviation > 24) el.scrollIntoView({ block: "center" });
+		if (rect.bottom > 0 && rect.top < window.innerHeight) {
+			// Stopped tile is in view at the entry Y (barely moved or already
+			// centred): leave the viewport where it is and finish the restore.
+			cancelPendingRestore();
+			return;
+		}
+		const target =
+			window.scrollY + rect.top - (window.innerHeight - rect.height) / 2;
+		window.scrollTo({ top: target, behavior: "instant" });
+		// Later Y ticks must not fight the centring; the next key tick sees
+		// the tile in view and cancels all.
+		yRestoreActive = false;
 	}
 
-	function restorePendingScroll(): void {
+	function attemptRestoreTick(): void {
+		attemptYRestore();
+		if (restoreKey !== null) attemptRestore(restoreKey);
+	}
+
+	function restoreOnEnter(): void {
+		if (yRestoreAttempted) return;
 		const key = consumePendingScrollKey();
-		if (!key) return;
+		const target = lastStatusesScrollY;
+		const hasY = target !== null && target > 0;
+		if (key === null && !hasY) return;
+		yRestoreAttempted = true;
+		yRestoreActive = hasY;
 		restoreKey = key;
 		window.addEventListener("pointerdown", cancelPendingRestore, {
 			once: true,
@@ -121,28 +159,27 @@
 			once: true,
 			passive: true,
 		});
-		attemptRestore(key);
 		restoreRaf = requestAnimationFrame(() => {
 			restoreRaf = 0;
-			attemptRestore(key);
+			attemptRestoreTick();
 		});
 		for (const ms of [150, 400, 800]) {
-			restoreTimers.push(setTimeout(() => attemptRestore(key), ms));
+			restoreTimers.push(setTimeout(attemptRestoreTick, ms));
 		}
 		// Attempts finished: deregister the gesture listeners and clear state.
 		restoreTimers.push(setTimeout(cancelPendingRestore, 900));
 	}
 
-	afterNavigate(() => restorePendingScroll());
+	afterNavigate(() => restoreOnEnter());
 
 	onMount(async () => {
-		restorePendingScroll();
 		try {
 			const storedColumns = Number(localStorage.getItem(COLUMNS_KEY));
 			if (isSavedColumns(storedColumns)) columns = storedColumns;
 		} catch {
 			// A disabled or private store just keeps the default.
 		}
+		restoreOnEnter();
 		await session.refresh();
 		if (!session.hasFolder) {
 			await goto("/onboarding");
@@ -165,6 +202,19 @@
 		thumbCache.prefetch(keys);
 	});
 
+	let recordScroll: (() => void) | null = null;
+
+	onMount(() => {
+		recordScroll = () => {
+			// Tab re-enter is a push navigation: SvelteKit scrolls to top after
+			// onMount, so ignore scroll events while a restore is in flight or
+			// its own instant scroll event would erase the recorded offset.
+			if (yRestoreActive || restoreKey !== null) return;
+			lastStatusesScrollY = window.scrollY;
+		};
+		window.addEventListener("scroll", recordScroll, { passive: true });
+	});
+
 	onMount(() => {
 		function onBack(event: Event): void {
 			if (!selecting) return;
@@ -177,6 +227,10 @@
 
 	onDestroy(() => {
 		if (checkTimer) clearTimeout(checkTimer);
+		// No flush here: SvelteKit resets scroll to top before destroying the
+		// old page, so window.scrollY is already 0 and would erase the
+		// offset the live scroll listener recorded.
+		if (recordScroll) window.removeEventListener("scroll", recordScroll);
 		cancelPendingRestore();
 	});
 
@@ -214,10 +268,9 @@
 			);
 		}
 		if (result.failed > 0) parts.push(`${result.failed} failed`);
-		if (parts.length > 0)
+		if (saveNotificationsEnabled() && parts.length > 0)
 			toast(parts.join(" · "), {
 				description: session.saveDestination,
-				duration: 7000,
 				action: {
 					label: "Open",
 					onClick: () => void session.openSaveFolder(),

@@ -15,7 +15,7 @@ Not affiliated with WhatsApp or Meta.
 - Browse photos, videos and voice notes, newest first, with filters.
 - Preview in a pager, save one or many, share, and manage what you saved.
 - Opt-in notifications when new status files appear, with quiet hours.
-- No server, no account, no analytics, and no internet permission in release.
+- No server, no account, no analytics. Internet access is used only to check for and download updates from GitHub when you tap Check for updates.
 
 ## Stack
 

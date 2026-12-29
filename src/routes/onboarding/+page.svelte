@@ -121,7 +121,10 @@
 			</div>
 			<p class="text-muted-foreground flex items-center gap-2 text-sm">
 				<ShieldCheckIcon class="size-4" aria-hidden="true" />
-				Nothing leaves your phone.
+				<span>
+					Your statuses and files stay on your phone. Only update checks
+					contact GitHub, when you tap Check for updates.
+				</span>
 			</p>
 		</div>
 		<div class="space-y-2">

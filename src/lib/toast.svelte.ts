@@ -27,7 +27,7 @@ function add(message: string, options: ToastOptions = {}): number {
 		id,
 		message,
 		description: options.description,
-		duration: options.duration ?? (options.action ? 8000 : 5000),
+		duration: options.duration ?? 1000,
 		action: options.action,
 	});
 	return id;
@@ -46,3 +46,22 @@ export const toast = Object.assign(add, {
 	message: add,
 	dismiss,
 });
+
+const SAVE_NOTIFICATIONS_KEY = "status-saver:save-notifications";
+
+/** In-app "saved" popup pref, default on. Failure toasts never consult this. */
+export function saveNotificationsEnabled(): boolean {
+	try {
+		return localStorage.getItem(SAVE_NOTIFICATIONS_KEY) !== "off";
+	} catch {
+		return true;
+	}
+}
+
+export function setSaveNotificationsEnabled(enabled: boolean): void {
+	try {
+		localStorage.setItem(SAVE_NOTIFICATIONS_KEY, enabled ? "on" : "off");
+	} catch {
+		// Persisting a popup pref is a nicety, not a requirement.
+	}
+}

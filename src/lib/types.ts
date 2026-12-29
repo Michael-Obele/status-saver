@@ -166,6 +166,10 @@ export interface StatusVaultPlugin {
   getCacheInfo(): Promise<{ bytes: number }>;
   openSaveFolder(): Promise<void>;
 
+  // Updates
+  downloadUpdate(options: { url: string }): Promise<{ path: string }>;
+  installUpdate(): Promise<{ needsPermission?: boolean }>;
+
   // Events
   addListener(
     eventName: "saveProgress",

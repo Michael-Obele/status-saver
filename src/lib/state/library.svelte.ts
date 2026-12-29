@@ -1,5 +1,5 @@
 import { getContext, setContext } from "svelte";
-import { toast } from "#lib/toast.svelte";
+import { saveNotificationsEnabled, toast } from "#lib/toast.svelte";
 import { toAppError } from "#lib/native/errors";
 import { formatCount } from "#lib/format";
 import { newKeysForItems } from "#lib/media";
@@ -140,18 +140,20 @@ export class Library {
     const run = async (): Promise<SaveResult | null> => {
       try {
         const result = await this.session.bridge.saveMany({ keys });
-        if (result.saved > 0) {
-          toast.success(`Saved ${formatCount(result.saved, "status")}`, {
-            description: this.session.saveDestination,
-            action: {
-              label: "Open",
-              onClick: () => void this.session.openSaveFolder(),
-            },
-          });
-        } else if ((result.skipped ?? 0) > 0) {
-          toast.info("Already saved", {
-            description: this.session.saveDestination,
-          });
+        if (saveNotificationsEnabled()) {
+          if (result.saved > 0) {
+            toast.success(`Saved ${formatCount(result.saved, "status")}`, {
+              description: this.session.saveDestination,
+              action: {
+                label: "Open",
+                onClick: () => void this.session.openSaveFolder(),
+              },
+            });
+          } else if ((result.skipped ?? 0) > 0) {
+            toast.info("Already saved", {
+              description: this.session.saveDestination,
+            });
+          }
         }
         if (result.failed > 0) {
           toast.error(

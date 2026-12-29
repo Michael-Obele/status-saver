@@ -43,3 +43,5 @@ RELEASE-SECRETS*
 .swarm/
 .nonstop/
 .whole-product/
+docs/plans/
+docs/superpowers/

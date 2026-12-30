@@ -5,10 +5,12 @@ import android.os.Looper
 import android.os.SystemClock
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import android.util.Log
 import com.michaelobele.statusvault.state.StateStore
 import com.michaelobele.statusvault.work.ScanEngine
 import com.michaelobele.statusvault.work.ScanScheduler
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Event-driven instant detection. A WhatsApp notification triggers a scan right away instead of
@@ -49,13 +51,27 @@ class StatusNotifierService : NotificationListenerService() {
 
 private class ScanRunner {
     private val executor = Executors.newSingleThreadExecutor()
+    private val active = AtomicBoolean(false)
 
     fun submit(block: () -> Unit) {
-        executor.execute { runCatching(block) }
+        if (!active.compareAndSet(false, true)) return
+        executor.execute {
+            try {
+                runCatching(block).onFailure { error ->
+                    Log.w(TAG, "Direct status scan failed", error)
+                }
+            } finally {
+                active.set(false)
+            }
+        }
     }
 
     fun cancel() {
         executor.shutdownNow()
+    }
+
+    private companion object {
+        const val TAG = "StatusNotifierService"
     }
 }
 

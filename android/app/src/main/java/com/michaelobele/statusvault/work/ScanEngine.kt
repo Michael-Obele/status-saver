@@ -9,6 +9,7 @@ import com.michaelobele.statusvault.media.StatusItem
 import com.michaelobele.statusvault.notify.NotificationPublisher
 import com.michaelobele.statusvault.saf.SafRepository
 import com.michaelobele.statusvault.state.StateStore
+import java.util.concurrent.locks.ReentrantLock
 
 data class ScanResult(val newCount: Int, val hadAccess: Boolean)
 
@@ -19,6 +20,19 @@ data class ScanResult(val newCount: Int, val hadAccess: Boolean)
 class ScanEngine(private val context: Context) {
 
     fun scan(): ScanResult {
+        // Single flight: overlapping triggers share the in-progress scan instead of racing state.
+        if (!lock.tryLock()) {
+            Log.w(TAG, "Scan already running; skipping")
+            return ScanResult(0, true)
+        }
+        return try {
+            scanInternal()
+        } finally {
+            lock.unlock()
+        }
+    }
+
+    private fun scanInternal(): ScanResult {
         val store = StateStore(context)
         val state = store.snapshot()
         if (state.folders.isEmpty()) return ScanResult(0, false)
@@ -87,5 +101,6 @@ class ScanEngine(private val context: Context) {
 
     private companion object {
         const val TAG = "ScanEngine"
+        private val lock = ReentrantLock()
     }
 }

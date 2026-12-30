@@ -38,6 +38,7 @@ import com.michaelobele.statusvault.media.PreviewCache
 import com.michaelobele.statusvault.media.StatusItem
 import com.michaelobele.statusvault.media.StatusKind
 import com.michaelobele.statusvault.media.ThumbnailCache
+import com.michaelobele.statusvault.notify.BackgroundService
 import com.michaelobele.statusvault.saf.SafRepository
 import com.michaelobele.statusvault.saf.TreeGuard
 import com.michaelobele.statusvault.state.FolderGrant
@@ -106,6 +107,7 @@ class StatusVaultPlugin : Plugin() {
         sharing = ShareService(context)
         // One owner re-reads both settings; notifications and monitoring are independent.
         applySchedule()
+        syncBackgroundService()
     }
 
     /** WorkManager has one owner: it reads both toggles so neither cancels the other. */
@@ -117,6 +119,14 @@ class StatusVaultPlugin : Plugin() {
         }
         if (intervals.isEmpty()) ScanScheduler.cancel(context)
         else ScanScheduler.schedule(context, intervals.min())
+    }
+
+    private fun syncBackgroundService() {
+        if (store.snapshot().settings.notifications.persistentNotification) {
+            BackgroundService.start(context)
+        } else {
+            BackgroundService.stop(context)
+        }
     }
 
     override fun handleOnDestroy() {
@@ -645,9 +655,12 @@ class StatusVaultPlugin : Plugin() {
                 enabled = quiet?.optBoolean("enabled", current.quietHours.enabled) ?: current.quietHours.enabled,
                 start = quiet?.optString("start", current.quietHours.start) ?: current.quietHours.start,
                 end = quiet?.optString("end", current.quietHours.end) ?: current.quietHours.end
-            )
+            ),
+            persistentNotification = call.getBoolean("persistentNotification")
+                ?: current.persistentNotification
         )
         store.setNotificationSettings(next)
+        syncBackgroundService()
         applySchedule()
         call.resolve()
     }

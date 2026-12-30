@@ -43,7 +43,8 @@ class StateStoreTest {
                     mode = "instant",
                     onlyAfterSeen = true,
                     intervalMinutes = 15,
-                    quietHours = QuietHours(true, "22:00", "07:00")
+                    quietHours = QuietHours(true, "22:00", "07:00"),
+                    persistentNotification = false
                 ),
                 monitoring = MonitoringSettings(true, 15),
                 saveFolder = SaveFolder("content://tree/save", "Download/StatusVault")
@@ -71,6 +72,26 @@ class StateStoreTest {
         val notifications = PersistedState().settings.notifications
         assertTrue(notifications.enabled)
         assertEquals("instant", notifications.mode)
+        assertTrue(notifications.persistentNotification)
+    }
+
+    @Test
+    fun `persistentNotification round trips true and false`() {
+        for (value in listOf(true, false)) {
+            val state = PersistedState(
+                settings = AppSettings(
+                    notifications = NotificationSettings(persistentNotification = value)
+                )
+            )
+            assertEquals(value, StateStore.parse(StateStore.serialize(state))
+                .settings.notifications.persistentNotification)
+        }
+    }
+
+    @Test
+    fun `legacy state defaults persistentNotification to on`() {
+        val legacy = JSONObject("""{"settings":{"notifications":{"enabled":true,"mode":"instant"}}}""")
+        assertTrue(StateStore.parse(legacy).settings.notifications.persistentNotification)
     }
 
     @Test

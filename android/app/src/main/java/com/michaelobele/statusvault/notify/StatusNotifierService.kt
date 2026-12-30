@@ -6,7 +6,9 @@ import android.os.SystemClock
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import com.michaelobele.statusvault.state.StateStore
+import com.michaelobele.statusvault.work.ScanEngine
 import com.michaelobele.statusvault.work.ScanScheduler
+import java.util.concurrent.Executors
 
 /**
  * Event-driven instant detection. A WhatsApp notification triggers a scan right away instead of
@@ -15,10 +17,17 @@ import com.michaelobele.statusvault.work.ScanScheduler
  */
 class StatusNotifierService : NotificationListenerService() {
     private val handler = Handler(Looper.getMainLooper())
+    private val scanRunner = ScanRunner()
     private val store by lazy { StateStore(applicationContext) }
     private var lastEventAt = 0L
 
-    private val enqueueScan = Runnable { ScanScheduler.runNow(applicationContext) }
+    private val enqueueScan = Runnable {
+        if (store.snapshot().settings.notifications.persistentNotification) {
+            scanRunner.submit { ScanEngine(applicationContext).scan() }
+        } else {
+            ScanScheduler.runNow(applicationContext)
+        }
+    }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         val packageName = sbn?.packageName ?: return
@@ -33,7 +42,20 @@ class StatusNotifierService : NotificationListenerService() {
 
     override fun onDestroy() {
         handler.removeCallbacks(enqueueScan)
+        scanRunner.cancel()
         super.onDestroy()
+    }
+}
+
+private class ScanRunner {
+    private val executor = Executors.newSingleThreadExecutor()
+
+    fun submit(block: () -> Unit) {
+        executor.execute { runCatching(block) }
+    }
+
+    fun cancel() {
+        executor.shutdownNow()
     }
 }
 

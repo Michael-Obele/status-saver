@@ -28,7 +28,8 @@ data class NotificationSettings(
     val mode: String = "instant",
     val onlyAfterSeen: Boolean = false,
     val intervalMinutes: Int = 30,
-    val quietHours: QuietHours = QuietHours()
+    val quietHours: QuietHours = QuietHours(),
+    val persistentNotification: Boolean = true
 )
 
 data class MonitoringSettings(
@@ -222,6 +223,7 @@ class StateStore(context: Context) {
                     put("mode", state.settings.notifications.mode)
                     put("onlyAfterSeen", state.settings.notifications.onlyAfterSeen)
                     put("intervalMinutes", state.settings.notifications.intervalMinutes)
+                    put("persistentNotification", state.settings.notifications.persistentNotification)
                     put("quietHours", JSONObject().apply {
                         put("enabled", state.settings.notifications.quietHours.enabled)
                         put("start", state.settings.notifications.quietHours.start)
@@ -272,6 +274,7 @@ class StateStore(context: Context) {
                         mode = notifications.optString("mode", "instant"),
                         onlyAfterSeen = notifications.optBoolean("onlyAfterSeen", false),
                         intervalMinutes = notifications.optInt("intervalMinutes", 30),
+                        persistentNotification = notifications.optBoolean("persistentNotification", true),
                         quietHours = QuietHours(
                             enabled = quiet.optBoolean("enabled", false),
                             start = quiet.optString("start", "22:00"),

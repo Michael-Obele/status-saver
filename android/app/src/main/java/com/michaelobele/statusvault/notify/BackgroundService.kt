@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import androidx.core.content.ContextCompat
 
 /** Keeps the app alive in the background with a lowest-priority persistent notification. */
@@ -27,9 +28,13 @@ class BackgroundService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
+        private const val TAG = "BackgroundService"
+
         fun start(context: Context) {
             runCatching {
                 ContextCompat.startForegroundService(context, Intent(context, BackgroundService::class.java))
+            }.onFailure { error ->
+                Log.w(TAG, "Failed to start background foreground service", error)
             }
         }
 

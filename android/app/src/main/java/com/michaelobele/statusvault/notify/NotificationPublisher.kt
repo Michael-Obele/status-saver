@@ -16,7 +16,11 @@ import androidx.core.content.ContextCompat
 import com.michaelobele.statusvault.MainActivity
 import com.michaelobele.statusvault.R
 
-/** One channel, one grouped private notification, no file names and no thumbnails. */
+/**
+ * Posts private new-status alerts on the new_statuses channel and the ongoing
+ * foreground-service notification on the background_service channel.
+ * Neither shows file names or thumbnails.
+ */
 class NotificationPublisher(private val context: Context) {
 
     fun ensureChannel() {

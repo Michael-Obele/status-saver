@@ -60,6 +60,7 @@ export interface NotificationSettings {
   onlyAfterSeen: boolean;
   intervalMinutes: number;
   quietHours: QuietHours;
+  persistentNotification: boolean;
 }
 
 export interface MonitoringState {

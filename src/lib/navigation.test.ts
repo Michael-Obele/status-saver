@@ -7,7 +7,7 @@ import {
     isViewerClosing,
     markViewerFromStatuses,
     noteViewerKey,
-} from "./navigation";
+} from "./hooks/navigation";
 
 vi.mock("$app/navigation", () => ({ goto: vi.fn().mockResolvedValue(undefined) }));
 

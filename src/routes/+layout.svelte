@@ -22,7 +22,7 @@
 		backToStatuses,
 		clearViewerFromStatuses,
 		markViewerFromStatuses,
-	} from "#lib/navigation";
+	} from "#lib/hooks/navigation";
 
 	let { children }: LayoutProps = $props();
 

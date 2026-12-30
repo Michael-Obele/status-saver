@@ -23,6 +23,7 @@ export const DEFAULT_SETTINGS: NotificationSettings = {
   mode: "instant",
   onlyAfterSeen: false,
   intervalMinutes: 30,
+  persistentNotification: true,
   quietHours: {
     enabled: false,
     start: "22:00",

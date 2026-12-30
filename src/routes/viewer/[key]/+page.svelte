@@ -30,7 +30,7 @@
 		clearViewerFromStatuses,
 		isViewerClosing,
 		noteViewerKey,
-	} from "#lib/navigation";
+	} from "#lib/hooks/navigation";
 	import { kindArticle, kindLabel } from "#lib/media";
 	import { thumbCache } from "#lib/thumbCache";
 	import { toAppError } from "#lib/native/errors";

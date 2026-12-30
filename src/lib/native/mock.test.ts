@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SavedItem, StatusItem } from "#lib/types";
 import { MockStatusVault } from "./mock";
 
@@ -98,6 +98,67 @@ describe("reset", () => {
     expect(await mock.listFolders()).toEqual([]);
     expect(await mock.listSaved()).toEqual([]);
     expect(mock.devCounts()).toEqual({ saved: 0, statuses: 0 });
+  });
+});
+
+describe("notification settings", () => {
+  it("defaults persistentNotification to true", async () => {
+    const settings = await mock.getNotificationSettings();
+    expect(settings.persistentNotification).toBe(true);
+  });
+
+  it("round-trips persistentNotification false and true", async () => {
+    const settings = await mock.getNotificationSettings();
+    await mock.setNotificationSettings({
+      ...settings,
+      persistentNotification: false,
+    });
+    expect((await mock.getNotificationSettings()).persistentNotification).toBe(
+      false,
+    );
+    await mock.setNotificationSettings({
+      ...settings,
+      persistentNotification: true,
+    });
+    expect((await mock.getNotificationSettings()).persistentNotification).toBe(
+      true,
+    );
+  });
+
+  it("defaults persistentNotification to true for legacy localStorage", async () => {
+    const store = new Map<string, string>([
+      [
+        "status-vault:mock:v1",
+        JSON.stringify({
+          settings: {
+            enabled: false,
+            mode: "periodic",
+            onlyAfterSeen: false,
+            intervalMinutes: 15,
+            quietHours: { enabled: true, start: "22:00", end: "07:00" },
+          },
+        }),
+      ],
+    ]);
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => store.set(key, value),
+    });
+    try {
+      const legacy = new MockStatusVault();
+      const settings = await legacy.getNotificationSettings();
+      expect(settings.persistentNotification).toBe(true);
+      await legacy.setNotificationSettings({
+        ...settings,
+        persistentNotification: false,
+      });
+      expect(
+        (await new MockStatusVault().getNotificationSettings())
+          .persistentNotification,
+      ).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

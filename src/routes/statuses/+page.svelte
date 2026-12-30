@@ -35,7 +35,7 @@
 	import {
 		consumePendingScrollKey,
 		markViewerFromStatuses,
-	} from "#lib/navigation";
+	} from "#lib/hooks/navigation";
 
 	const session = getSession();
 	const library = getLibrary();

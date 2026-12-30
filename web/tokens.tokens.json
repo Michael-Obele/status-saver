@@ -1,0 +1,54 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "color": {
+    "background": { "$type": "color", "$value": "#101a14" },
+    "foreground": { "$type": "color", "$value": "#f0f5f1" },
+    "card": { "$type": "color", "$value": "#19271e" },
+    "cardForeground": { "$type": "color", "$value": "#f0f5f1" },
+    "primary": { "$type": "color", "$value": "#128c4b" },
+    "primaryForeground": { "$type": "color", "$value": "#040a06" },
+    "primaryContrast": { "$type": "color", "$value": "#35b86f" },
+    "mutedForeground": { "$type": "color", "$value": "#a8b9ad" },
+    "border": { "$type": "color", "$value": "rgba(240, 245, 241, 0.12)" },
+    "ring": { "$type": "color", "$value": "#35b86f" }
+  },
+  "typography": {
+    "fontFamily": {
+      "$type": "fontFamily",
+      "$value": ["Geist Variable", "ui-sans-serif", "system-ui", "sans-serif"]
+    },
+    "body": { "$type": "fontSize", "$value": "16px" },
+    "supporting": { "$type": "fontSize", "$value": "14px" },
+    "sectionHeading": { "$type": "fontSize", "$value": "24px" },
+    "sectionHeadingWide": { "$type": "fontSize", "$value": "30px" },
+    "heroMobile": { "$type": "fontSize", "$value": "36px" },
+    "heroDesktop": { "$type": "fontSize", "$value": "60px" }
+  },
+  "spacing": {
+    "base": { "$type": "dimension", "$value": "4px" },
+    "pageMobile": { "$type": "dimension", "$value": "20px" },
+    "pageWide": { "$type": "dimension", "$value": "32px" },
+    "sectionMobile": { "$type": "dimension", "$value": "64px" },
+    "sectionWide": { "$type": "dimension", "$value": "80px" }
+  },
+  "radius": {
+    "card": { "$type": "dimension", "$value": "12px" },
+    "button": { "$type": "dimension", "$value": "9999px" }
+  },
+  "shadow": {
+    "card": {
+      "$type": "shadow",
+      "$value": {
+        "color": "#00000000",
+        "offsetX": "0px",
+        "offsetY": "0px",
+        "blur": "0px",
+        "spread": "0px"
+      }
+    }
+  },
+  "motion": {
+    "decorative": { "$type": "duration", "$value": "0ms" },
+    "scroll": { "$type": "cubicBezier", "$value": [0.0, 0.0, 1.0, 1.0] }
+  }
+}

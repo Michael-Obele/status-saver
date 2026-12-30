@@ -119,6 +119,24 @@
 		}
 	}
 
+	async function togglePersistentNotification(checked: boolean): Promise<void> {
+		if (checked) {
+			const granted = await session.requestNotifications().catch(() => false);
+			await guard(() =>
+				session.updateSettings({ persistentNotification: true }),
+			);
+			if (!granted) {
+				toast.error("Notifications are off", {
+					description: "Allow notifications to get new-status alerts.",
+				});
+			}
+		} else {
+			await guard(() =>
+				session.updateSettings({ persistentNotification: false }),
+			);
+		}
+	}
+
 	async function toggleInstant(checked: boolean): Promise<void> {
 		if (!checked) {
 			await guard(() => session.updateSettings({ mode: "periodic" }));
@@ -326,6 +344,17 @@
 				checked={session.settings.enabled}
 				onchange={(event) => toggleNotifications(event.detail.checked)}
 				ariaLabel="New status notifications"
+			/>
+		</SettingsRow>
+		<SettingsRow
+			label="Keep app running in background"
+			description="Low-priority persistent notification for instant alerts"
+		>
+			<Switch
+				checked={session.settings.persistentNotification}
+				onchange={(event) =>
+					togglePersistentNotification(event.detail.checked)}
+				ariaLabel="Keep app running in background"
 			/>
 		</SettingsRow>
 		<SettingsRow

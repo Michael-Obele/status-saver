@@ -121,13 +121,20 @@
 
 	async function togglePersistentNotification(checked: boolean): Promise<void> {
 		if (checked) {
-			const granted = await session.requestNotifications().catch(() => false);
+			let denied = false;
+			await guard(async () => {
+				const { granted } =
+					await session.bridge.requestNotificationPermission();
+				denied = !granted;
+			});
 			await guard(() =>
 				session.updateSettings({ persistentNotification: true }),
 			);
-			if (!granted) {
+			if (denied) {
 				toast.error("Notifications are off", {
-					description: "Allow notifications to get new-status alerts.",
+					description:
+						"Turn them on in Android settings to get new-status alerts.",
+					duration: 4000,
 				});
 			}
 		} else {

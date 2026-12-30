@@ -116,8 +116,9 @@ describe("notification settings", () => {
     expect((await mock.getNotificationSettings()).persistentNotification).toBe(
       false,
     );
+    const updated = await mock.getNotificationSettings();
     await mock.setNotificationSettings({
-      ...settings,
+      ...updated,
       persistentNotification: true,
     });
     expect((await mock.getNotificationSettings()).persistentNotification).toBe(
